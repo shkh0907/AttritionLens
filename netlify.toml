@@ -1,0 +1,12 @@
+# AttritionLens is a single static HTML page (ai_studio_code.html) that loads
+# its libraries (Chart.js, SheetJS) from a CDN. There is no framework, package
+# manager or build step: the repository root is published as-is.
+[build]
+  publish = "."
+  command = ""
+
+# The page is not named index.html, so serve it at the site root.
+[[redirects]]
+  from = "/"
+  to = "/ai_studio_code.html"
+  status = 200
