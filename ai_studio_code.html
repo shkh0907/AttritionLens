@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AttritionLens – HR Attrition Story Desk</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --navy: #0f2544;
+    --navy-light: #1a365d;
+    --teal: #0d9488;
+    --teal-light: #14b8a6;
+    --teal-soft: #ccfbf1;
+    --bg: #f4f7fa;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%); color: #fff; padding: 1rem 1.5rem; box-shadow: 0 2px 10px rgba(15,37,68,.15); position: sticky; top: 0; z-index: 20; }
+  .header-inner { max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+  .brand { display: flex; align-items: center; gap: .75rem; }
+  .brand-mark { width: 38px; height: 38px; border-radius: 10px; background: var(--teal); display: grid; place-items: center; font-weight: 800; font-size: 1.1rem; color: #fff; flex-shrink: 0; }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+  .brand p { font-size: .78rem; color: #cbd5e1; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .btn { border: 1px solid transparent; border-radius: 8px; padding: .48rem .85rem; font-size: .82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; transition: .15s; }
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-teal:hover { background: var(--teal-light); }
+  .btn-outline { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.28); }
+  .btn-outline:hover { background: rgba(255,255,255,.2); }
+  .btn-light { background: #fff; color: var(--navy); border-color: var(--border); }
+  .btn-light:hover { background: #f8fafc; }
+  main { max-width: 1360px; margin: 1.25rem auto 2.5rem; padding: 0 1rem; display: flex; flex-direction: column; gap: 1.25rem; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.2rem; box-shadow: 0 1px 3px rgba(15,37,68,.04); }
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; align-items: end; }
+  .field label { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: .3rem; }
+  .field select { width: 100%; padding: .5rem .65rem; border: 1px solid var(--border); border-radius: 8px; font-size: .88rem; color: var(--text); background: #fff; }
+  .filter-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: .24rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: var(--teal-soft); color: #0f766e; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-top: 4px solid var(--teal); border-radius: 12px; padding: 1rem 1.15rem; box-shadow: 0 1px 3px rgba(15,37,68,.04); }
+  .kpi-card.navy { border-top-color: var(--navy); }
+  .kpi-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .kpi-val { font-size: 1.85rem; font-weight: 800; color: var(--navy); margin: .25rem 0; }
+  .kpi-sub { font-size: .8rem; color: var(--muted); }
+  .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.15rem; display: flex; flex-direction: column; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .65rem; gap: .5rem; flex-wrap: wrap; }
+  .chart-head h2, .sec-title { font-size: 1rem; font-weight: 700; color: var(--navy); }
+  .chart-hint { font-size: .74rem; color: var(--muted); }
+  .chart-wrap { position: relative; height: 260px; width: 100%; }
+  .sec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .85rem; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+  .story-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .story-card { border: 1px solid var(--border); border-left: 4px solid var(--teal); border-radius: 10px; padding: .95rem 1rem; background: #fafcff; display: flex; flex-direction: column; gap: .55rem; }
+  .story-card h3 { font-size: .95rem; color: var(--navy); }
+  .cia-row { font-size: .84rem; }
+  .cia-tag { display: inline-block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .1rem .45rem; border-radius: 4px; margin-right: .35rem; }
+  .tag-ctx { background: #e2e8f0; color: var(--navy); }
+  .tag-ins { background: var(--teal-soft); color: #0f766e; }
+  .tag-act { background: #dbeafe; color: #1e40af; }
+  .analysis-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+  @media (max-width: 920px) { .analysis-grid { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--border); }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: #f8fafc; }
+  .diff-pos { color: var(--teal); font-weight: 700; }
+  .diff-neg { color: var(--danger); font-weight: 700; }
+  .bar-list { display: flex; flex-direction: column; gap: .55rem; }
+  .bar-item { display: flex; flex-direction: column; gap: .2rem; font-size: .82rem; }
+  .bar-top { display: flex; justify-content: space-between; font-weight: 600; gap: .5rem; }
+  .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--teal); border-radius: 999px; transition: width .25s ease; }
+  .bar-fill.navy { background: var(--navy); }
+  .sub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .85rem; margin-top: .85rem; }
+  .mini-box { border: 1px solid var(--border); border-radius: 8px; padding: .75rem .85rem; background: #f8fafc; }
+  .mini-box h4 { font-size: .82rem; color: var(--navy); margin-bottom: .5rem; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .rec-card { border: 1px solid var(--border); border-top: 3px solid var(--navy); border-radius: 10px; padding: .95rem 1rem; background: #fff; display: flex; flex-direction: column; gap: .5rem; }
+  .rec-num { font-size: .72rem; font-weight: 800; color: var(--teal); text-transform: uppercase; letter-spacing: .05em; }
+  .rec-card h3 { font-size: .95rem; color: var(--navy); }
+  .rec-card p { font-size: .83rem; color: var(--text); }
+  .kpi-target { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: .55rem .7rem; font-size: .8rem; color: #115e59; margin-top: auto; }
+  .alert { padding: .65rem 1rem; border-radius: 8px; font-size: .84rem; display: none; }
+  .alert.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; display: block; }
+  .alert.ok { background: #f0fdfa; color: #115e59; border: 1px solid #99f6e4; display: block; }
+  .empty-note { font-size: .84rem; color: var(--muted); padding: .5rem 0; }
+  #fileInput { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">AL</div>
+      <div>
+        <h1>AttritionLens – HR Attrition Story Desk</h1>
+        <p id="datasetLabel">Loaded: Corporate HR Dataset (1,200 employees)</p>
+      </div>
+    </div>
+    <div class="actions">
+      <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" />
+      <button class="btn btn-outline" id="btnUpload" type="button">Upload CSV / Excel</button>
+      <button class="btn btn-outline" id="btnResetData" type="button" style="display:none;">Reset Default Data</button>
+      <button class="btn btn-teal" id="btnDownload" type="button">Download Filtered CSV</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="statusBanner" class="alert" role="status"></div>
+
+  <!-- Filters -->
+  <section class="panel" aria-label="Filters">
+    <div class="filters">
+      <div class="field">
+        <label for="fDept">Department</label>
+        <select id="fDept"><option value="ALL">All Departments</option></select>
+      </div>
+      <div class="field">
+        <label for="fLevel">Job Level</label>
+        <select id="fLevel"><option value="ALL">All Job Levels</option></select>
+      </div>
+      <div class="field">
+        <label for="fLoc">Location</label>
+        <select id="fLoc"><option value="ALL">All Locations</option></select>
+      </div>
+      <div class="filter-meta">
+        <span class="badge" id="filterCount">Showing 1,200 of 1,200</span>
+        <button class="btn btn-light" id="btnClearFilters" type="button">Clear Filters</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 KPI Cards -->
+  <section class="kpi-grid" aria-label="Key Performance Indicators">
+    <div class="kpi-card navy">
+      <div class="kpi-label">Total Employees</div>
+      <div class="kpi-val" id="kpiTotal">0</div>
+      <div class="kpi-sub" id="kpiActiveSub">0 Active</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Exits</div>
+      <div class="kpi-val" id="kpiExits">0</div>
+      <div class="kpi-sub" id="kpiExitSplit">0 Voluntary · 0 Involuntary</div>
+    </div>
+    <div class="kpi-card navy">
+      <div class="kpi-label">Attrition Rate</div>
+      <div class="kpi-val" id="kpiRate">0.0%</div>
+      <div class="kpi-sub" id="kpiRateSub">Baseline: 0.0%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Tenure of Leavers</div>
+      <div class="kpi-val" id="kpiTenure">0.00 yrs</div>
+      <div class="kpi-sub" id="kpiTenureSub">Active avg: 0.00 yrs</div>
+    </div>
+  </section>
+
+  <!-- 3 Interactive Charts -->
+  <section class="charts-grid" aria-label="Interactive Charts">
+    <div class="chart-card">
+      <div class="chart-head">
+        <h2>Department-wise Attrition</h2>
+        <span class="chart-hint">Click a bar to filter department</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartDept"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <h2>Voluntary vs Involuntary Exits</h2>
+        <span class="chart-hint">Share of filtered exits</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartType"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <h2>Overtime-wise Attrition</h2>
+        <span class="chart-hint">Attrition rate (%) by overtime</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartOT"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Story Desk Insights -->
+  <section class="panel">
+    <div class="sec-header">
+      <h2 class="sec-title">HR Story Desk: Context, Insight &amp; Recommended Action</h2>
+      <span class="chart-hint">Dynamically calculated from active filters · Observational patterns only (not causal claims)</span>
+    </div>
+    <div class="story-grid" id="storyContainer"></div>
+  </section>
+
+  <!-- Deep-Dive Analysis -->
+  <section class="analysis-grid">
+    <div class="panel">
+      <div class="sec-header">
+        <h2 class="sec-title">Satisfaction, Performance, Salary &amp; Tenure Profile</h2>
+        <span class="chart-hint">Mean comparison: Leavers vs Active</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Leavers</th>
+              <th>Active</th>
+              <th>Gap (Leaver &minus; Active)</th>
+            </tr>
+          </thead>
+          <tbody id="compTableBody"></tbody>
+        </table>
+      </div>
+      <div class="sub-grid">
+        <div class="mini-box">
+          <h4>Attrition by Tenure Band</h4>
+          <div class="bar-list" id="tenureBars"></div>
+        </div>
+        <div class="mini-box">
+          <h4>Attrition by Performance Rating</h4>
+          <div class="bar-list" id="perfBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="sec-header">
+        <h2 class="sec-title">Exit Reasons &amp; Compensation Tiers</h2>
+        <span class="chart-hint" id="exitReasonTotal">0 exits analyzed</span>
+      </div>
+      <div class="bar-list" id="reasonBars"></div>
+      <div class="mini-box" style="margin-top:1rem;">
+        <h4>Attrition by Job Level &amp; Average CTC</h4>
+        <div class="bar-list" id="levelBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Practical Recommendations -->
+  <section class="panel">
+    <div class="sec-header">
+      <h2 class="sec-title">Three Practical HR Recommendations &amp; Measurable Success Indicators</h2>
+      <span class="chart-hint">Targeted actions grounded in observed cohort metrics</span>
+    </div>
+    <div class="rec-grid" id="recContainer"></div>
+  </section>
+</main>
+
+<script>
+const D_MAP = {O:'Operations',H:'HR',T:'Technology',C:'Customer Support',F:'Finance',S:'Sales',M:'Marketing'};
+const L_MAP = {1:'L1 Entry',2:'L2 Executive',3:'L3 Manager',4:'L4 Senior Manager'};
+const LOC_MAP = {G:'Gurugram',B:'Bengaluru',P:'Pune',H:'Hyderabad',N:'Noida'};
+const G_MAP = {F:'Female',M:'Male'};
+const WM_MAP = {H:'Hybrid',O:'Office',R:'Remote'};
+const YN_MAP = {Y:'Yes',N:'No'};
+const ET_MAP = {V:'Voluntary',I:'Involuntary'};
+const ER_MAP = {HS:'Higher studies',CG:'Career growth',BP:'Better pay',WL:'Work-life balance',MR:'Manager relationship',PR:'Performance / restructuring',RL:'Relocation'};
+
+const RAW_DATA = `O1GF,29,3.5,4.53,H,53,Y4434,1.3,18,N
+H2BM,34,2.2,8.65,O,12,N3333,.1,58,Y,05-Aug-2025,VHS
+T3PM,32,1.7,17.85,O,33,N5533,1.6,40,N
+C2PM,32,1,6.28,O,53,N4233,.1,15,Y,23-Oct-2025,VCG
+F1GM,21,1,5.01,H,30,N2434,.4,40,Y,23-Mar-2026,VBP
+S4BM,35,.4,20.73,H,50,Y3433,.2,1,Y,19-Sep-2025,VWL
+S3HF,37,4.8,15.78,H,6,N4223,3.5,36,N
+O1HF,28,.8,5.44,H,18,N4413,.3,20,N
+C4PM,34,5.4,17.31,H,22,N4323,.3,45,Y,28-Apr-2025,VBP
+S2BM,31,2.4,7.56,H,27,N3134,1.2,28,N
+S4HM,41,2,25.5,O,39,Y3333,1.9,25,N
+O1GF,28,2.5,4.47,R,0,N3225,2.3,38,N
+T2HF,33,8.4,9.15,O,23,N1441,0,24,N
+O3PM,36,.8,15.13,O,37,N2312,.2,58,Y,08-May-2025,VMR
+S2NF,37,1.6,6.78,H,21,N2544,1.5,24,N
+C3GM,28,2.1,14.81,H,32,N3233,1.4,33,N
+T2PM,33,2,8.31,H,15,N4443,.9,29,N
+F3PF,39,4.2,13.99,H,56,N1243,2.2,48,N
+T1GF,26,4.2,6.27,H,29,Y4522,3.5,36,N
+C1GM,22,2,3.69,O,22,Y2145,.6,17,N
+F4GF,38,6.1,18.19,O,15,N3343,5.9,25,N
+S4HM,42,5.2,24.43,O,28,N5335,2.5,28,N
+S3HM,34,5.6,18.36,H,38,Y5423,2.1,23,Y,15-Dec-2025,VWL
+C2GM,32,5.6,5.69,H,18,N4542,4.2,45,Y,02-Sep-2025,VBP
+H3GF,40,1.8,14.87,H,30,Y4415,.4,26,N
+S1NF,22,2,4.33,O,24,Y2154,0,16,Y,20-Mar-2026,VCG
+M1GM,31,8.7,3.32,H,43,N5334,4.3,19,N
+T3BF,37,12.3,15.67,H,31,N2444,4.5,40,N
+O1PM,34,9.3,4.18,H,67,N4345,6.1,3,N
+M3NM,35,2.3,15.42,H,19,Y4443,1.6,47,N
+O3HF,35,2.5,18.91,H,10,N3335,1,46,N
+O2BF,33,.6,6.28,H,31,N3433,.2,32,N
+O1NF,34,3.9,3.7,O,33,N2554,1.4,22,N
+C2BM,26,5.8,5.05,H,40,Y4413,1.7,24,Y,14-Feb-2026,IPR
+T3PF,37,3.4,18.56,H,24,N5133,1.9,18,N
+S1NM,23,3,4.31,H,36,Y1254,1.1,49,Y,25-Jan-2026,IPR
+F1GF,27,1.1,3.66,H,23,N4343,1.1,17,N
+S3HF,34,4.8,13.92,O,44,N3423,.7,39,N
+O1NF,25,5,3.18,H,53,N4222,4.4,54,Y,10-Dec-2025,VMR
+T2BM,35,2.2,9.97,O,9,N1344,.6,37,N
+M4NF,37,3.2,26.16,O,34,N5234,.9,32,N
+O1GF,29,5.3,6.05,O,26,Y2454,5,21,N
+T2BF,27,1.1,10.51,R,0,N3333,.4,13,N
+O2BM,29,6,6.24,O,30,Y3224,5.5,21,N
+O2BM,32,4.1,8.61,R,0,N4333,1.6,33,N
+S1NF,26,2.7,3.73,H,40,Y3152,.5,24,N
+T3BM,34,.9,16.46,R,0,Y5223,.1,21,Y,23-May-2025,VWL
+T1HM,28,.9,4.96,H,56,N2323,.5,30,Y,28-Sep-2025,IPR
+F2NF,33,1.3,8.47,O,54,N5334,0,29,N
+C2GF,29,2.1,6.97,H,46,N4343,.8,25,N
+C2BM,31,.6,5.06,H,29,N2234,.6,33,N
+M2BM,31,2.8,8.53,O,48,N5352,1.3,6,N
+C2BF,35,7.5,6.73,O,20,N5432,3.7,52,N
+S3BM,35,1.8,12.33,O,60,Y4354,.1,14,Y,12-Nov-2025,VBP
+O2GM,23,3,7.66,H,38,N4443,2.9,45,N
+O1BF,26,1.3,4.61,O,16,N5244,.1,33,N
+S2HF,34,1.3,5.99,R,0,N3222,1,19,Y,24-Apr-2025,VBP
+T2NM,34,4.4,8.53,R,0,Y4212,.9,59,N
+T2GM,28,1.2,8.92,H,38,N3133,.4,44,N
+F2HF,31,3.9,6.97,H,20,N1433,1.1,16,N
+O1BM,32,6.5,3.59,O,27,N2124,3.3,49,Y,11-Feb-2026,VBP
+S3GF,33,2,14.71,H,51,N5343,.9,46,N
+O3PM,36,5.5,11.92,H,15,N2134,3.1,33,Y,03-Sep-2025,VBP
+S4BM,42,4.2,32.85,O,22,N3143,4,24,N
+S1HF,29,.5,3.96,H,20,Y4443,.2,25,Y,07-Dec-2025,VBP
+S1HM,25,1.9,4.21,H,39,N3454,.1,60,N
+S3NM,33,4.9,13.68,R,0,N4124,.1,31,Y,08-Sep-2025,VWL
+O4NM,41,4,25.47,R,0,Y4343,1.7,37,N
+T1BM,25,5,6.17,O,60,N4534,1.2,24,N
+S1NM,26,6,4.8,O,15,Y3453,3,26,N
+S1BF,24,1.9,3.68,O,11,Y5144,1.1,26,Y,21-Dec-2025,VCG
+O1BM,23,1.8,4.93,O,85,N4445,1.7,29,N
+O1HM,32,.5,4.54,O,45,Y2424,.4,47,Y,04-Nov-2025,VHS
+M1HM,28,.6,4.03,H,16,N4333,.5,38,Y,27-Sep-2025,VHS
+S1NF,21,1,3.4,O,29,N2443,.2,21,Y,30-May-2025,VMR
+S1NM,26,1.6,3.98,H,47,N3143,0,22,N
+S2HF,28,4.8,10.97,O,29,N4233,1.3,24,N
+O1BM,24,2.3,4.44,H,41,Y4243,.6,0,Y,26-Jul-2025,IPR
+T1NF,32,4.7,4.51,O,23,N1233,.4,16,Y,13-Mar-2026,VWL
+M2HM,30,3,7.67,O,56,N3341,1.5,46,N
+T2NF,33,1.5,9.14,H,51,Y4333,.6,25,N
+T1HM,22,2,4.69,O,26,N4445,.9,30,N
+F4GF,49,1.8,27.18,H,60,N4324,.9,36,N
+C2HF,28,5.4,5.16,R,0,Y2334,.7,39,N
+C3BM,32,3.7,10.04,O,57,Y5332,.8,17,N
+C2BM,29,3.4,6.35,O,36,N4343,.9,45,N
+C1PM,25,.8,2.6,H,19,Y3333,.5,59,Y,05-Dec-2025,VMR
+C3PM,36,3.4,12.48,H,32,N3344,1.7,39,Y,10-Jun-2025,VRL
+M3NM,37,.6,14.38,H,27,N4342,.5,31,N
+H2BF,29,2.1,8.86,O,28,N3344,1.1,37,N
+C1PM,21,1,3.8,R,0,Y2113,1,43,N
+T2BM,37,3.8,9.75,R,0,Y2343,1.4,26,N
+C2GM,29,5.2,5.13,O,85,Y5333,2.1,22,N
+T3PF,39,2.8,23.23,R,0,N5535,.4,29,N
+T3GM,35,4.6,20.08,H,71,N4124,4.3,41,N
+O2PF,33,3.5,7.28,H,55,N2544,3.3,31,N
+S2BM,30,4.9,8.79,H,12,Y2455,3.8,6,Y,23-Sep-2025,VCG
+M3GF,38,1.4,14.01,H,43,N4134,.8,32,N
+T3BF,38,.4,16.35,O,37,N3334,.1,40,N
+S1BM,35,11.7,5.38,H,47,N1444,6.2,24,Y,07-Apr-2025,VCG
+M2PF,33,6,6.56,O,48,N5454,.3,24,N
+C1PM,24,4,3.32,H,14,Y5213,1.9,25,Y,05-Jun-2025,VHS
+T1BM,28,3.1,6.64,O,10,N4444,1.7,48,N
+H2NF,34,4.9,6.34,O,37,N3435,3.9,28,N
+S3BM,27,1.7,13.69,H,19,N4432,.4,41,N
+M2NM,33,4.9,7.51,O,27,N1232,2.9,36,N
+T3BF,36,4.6,15.66,O,51,N3554,4.6,41,N
+T1GM,31,11,5.26,R,0,Y4434,10.2,5,N
+S4NM,44,1.8,22.03,O,32,N5242,.1,33,N
+O2GM,30,8.1,6.69,O,24,N4113,.8,43,N
+O1BM,29,2.4,3.78,R,0,Y2233,1.8,41,Y,11-May-2025,IPR
+C3HM,36,4.3,14.65,H,13,N3334,1.1,34,N
+S1NM,27,7,4.43,H,46,N4443,4.7,37,N
+S1NM,28,4.2,5.46,O,14,N5443,3.7,18,N
+S2NF,25,1.6,8.26,O,71,Y5331,1.4,27,Y,16-Dec-2025,VBP
+S3GM,36,5.1,12.47,H,73,N3243,2.6,36,Y,25-Feb-2026,VCG
+O1NM,32,2.2,4.13,H,18,Y1542,.4,15,Y,10-Oct-2025,VBP
+O3PM,36,3.5,15.92,O,50,N3131,.2,52,N
+C1GM,23,3,4.61,O,30,Y4312,1,29,Y,24-May-2025,VCG
+C4HM,43,1.3,14.86,H,23,N4132,.7,41,Y,15-Jun-2025,IPR
+S2HM,29,.4,9.48,R,0,Y1433,.4,27,Y,13-Nov-2025,VWL
+M1PF,27,5,3.24,H,28,N4154,1.2,24,N
+O1GM,27,.5,4.62,H,21,Y2413,.3,25,Y,26-Apr-2025,VWL
+T1HF,30,2.8,5.32,O,63,N3421,2.3,18,N
+T1BF,25,.4,6.33,H,90,N2434,.2,31,N
+S2BM,31,2,8.32,H,24,N3234,2,24,N
+O2BF,31,7.3,6.98,H,83,Y3543,7.1,14,N
+S4HF,42,3.7,26.96,R,0,N4514,1.4,35,N
+F2NM,29,.7,9.34,O,36,N3535,.6,16,Y,02-Aug-2025,VBP
+M2HM,28,7.3,8.27,O,40,N2213,1.6,42,Y,12-Oct-2025,VBP
+M1PF,24,4,6.74,O,18,N3453,2.1,9,N
+T1NF,29,3.7,4.78,O,70,N5455,3.2,0,N
+H1PM,23,3,3.31,O,16,N4333,1.8,40,N
+O4NF,37,4.8,23.48,R,0,Y1442,3.3,38,N
+O1NF,25,3.5,4.64,O,54,Y4433,.2,35,N
+M2BF,29,1,7.45,H,29,N4424,.8,51,Y,17-Mar-2026,VMR
+T1NM,23,1.5,4.74,O,53,N4343,.8,32,N
+F2HM,27,5.6,9.74,O,36,N4333,3.2,45,N
+H1NF,28,3.8,3.82,O,59,N3423,0,19,N
+O1HM,26,2.2,4.08,O,59,N3213,.5,38,N
+O3NM,36,3.9,16.62,H,111,N3344,.2,38,N
+M2NM,28,3.6,6.63,H,13,N1113,3.5,49,N
+T1PF,24,.6,5.52,O,32,N2434,.3,61,Y,27-Jan-2026,VRL
+O3BM,31,2.6,14.91,H,17,N1323,1.9,60,N
+M1PM,34,1.3,4.17,H,67,N5454,1.2,20,N
+M4NF,37,4.7,18.93,H,20,N4515,3.2,49,N
+T1BF,30,7,4.34,O,60,N4334,4.4,22,N
+T2PF,33,3.8,7.23,O,46,N3322,2.3,47,N
+T1BM,24,2.8,7.29,O,45,N4444,.9,32,N
+F2PM,30,1.1,8.42,H,28,N3444,.5,20,Y,18-Feb-2026,VWL
+S2NF,26,3.3,6.74,O,15,N4232,2.6,13,N
+T2BM,33,3.2,9.24,O,31,Y1352,1.4,15,N
+M4NM,47,8.9,27.12,H,6,N3345,.1,31,N
+S1NM,33,1.9,4.38,O,39,Y3433,.4,36,N
+O2NM,33,3.4,8.43,O,26,Y4353,2.2,13,Y,13-Jun-2025,VWL
+O1GF,21,1,5.37,H,36,N1154,.2,37,N
+C1HF,24,4,3.67,O,35,N3243,1.2,16,N
+S3BM,30,2.9,16.63,H,23,Y2333,.8,6,N
+S2HF,27,5.8,6.55,O,57,N3523,2.4,33,N
+S2NM,30,1.1,7.35,O,45,Y3354,.9,25,Y,02-Jun-2025,IPR
+S1NF,24,1.6,4.23,R,0,N5313,.1,47,Y,03-Jun-2025,VMR
+S2NM,28,8,7.33,O,87,Y2544,5.9,13,Y,12-Sep-2025,VCG
+O2GF,29,1.6,7.54,H,19,N4343,.5,44,N
+S1GM,28,6,4.01,H,25,N1154,.7,31,Y,11-May-2025,IPR
+T1NF,30,.5,3.94,O,79,Y3444,.5,36,N
+T3PF,33,.8,21.61,R,0,N2553,.8,16,Y,18-Jul-2025,VRL
+T3NF,37,5.7,18.21,O,35,Y5532,2.3,41,N
+S3PF,36,6.6,11.74,H,29,N4533,5.4,40,N
+O2GM,28,8,7.08,O,37,Y3352,3,66,Y,03-Aug-2025,VCG
+M2NM,27,4.7,7.97,O,53,N4233,3.3,28,Y,26-Aug-2025,VBP
+S3NF,36,3.8,12.24,H,27,N5433,1.2,56,N
+T1NM,28,1.2,5.1,H,13,Y3224,.2,27,N
+S1NF,26,2,3.78,O,38,Y4254,.5,36,N
+O3NM,31,3.1,16.76,H,46,Y3333,1.2,18,N
+F2NM,27,2.2,7.28,R,0,Y4452,0,33,N
+O3NF,34,2.3,14.08,O,46,Y3353,1.5,52,N
+O2BM,32,7.4,7.36,O,81,Y5244,5.4,26,Y,21-Jan-2026,VHS
+T3NF,35,3.3,24.88,O,17,Y5342,2,28,N
+S1NM,28,1.8,4.55,R,0,N5434,.6,40,N
+S1HM,29,4.9,4.4,H,70,N3534,4.2,39,N
+O2NF,34,5.4,6.45,R,0,N3334,.2,3,N
+S1PM,21,1,5.74,H,28,N3123,.7,15,Y,25-Jul-2025,VMR
+T2GF,26,1.8,8.43,R,0,Y4243,1.1,14,N
+S3NM,34,1,16.95,O,19,N4313,.2,33,N
+O4BM,38,7.6,25.45,H,17,Y5433,1.8,22,Y,18-May-2025,VMR
+T1GF,30,7.6,5.25,H,48,N2523,5.7,22,N
+O1NM,26,5.6,3.59,R,0,Y5353,.4,60,Y,29-Sep-2025,IPR
+S1NF,26,2.4,5.36,O,35,Y4553,2.1,26,Y,20-Jul-2025,IPR
+H3PF,30,6.9,13.73,H,22,N3225,2.9,49,N
+S2NM,34,2.8,9.3,O,18,Y3333,1.5,41,N
+S2BM,34,5.7,7.96,O,47,N1352,3.8,22,Y,10-Mar-2026,VCG
+T3PF,36,4.5,19.82,H,10,Y4322,3.9,9,N
+T2GM,23,3,8.63,O,6,N3223,1.2,52,Y,19-Jan-2026,VWL
+M1NM,25,5,4.53,O,30,N5435,1.7,9,N
+T2NM,36,3.7,8.61,H,31,N4544,2.4,16,N
+O2PM,29,4.2,8.38,H,50,N5254,.1,29,Y,24-Jun-2025,IPR
+O4GM,44,1.9,26.19,H,29,N3345,1.2,34,N
+M1BM,27,7,3.12,O,24,N4543,3.2,27,N
+O4GM,34,5,24.04,R,0,N3553,1.3,29,N
+S1BM,29,1.5,5.43,O,32,N3431,.9,18,N
+T3BM,39,1.6,19.04,O,92,N2144,1,46,N
+T1BM,33,2.3,4.44,H,52,N4443,.9,5,Y,13-Dec-2025,VCG
+F3NM,32,2.8,13,R,0,Y1423,.5,30,N
+S4NM,43,3.9,18.62,H,22,N2434,2.3,12,N
+F3NM,38,4.1,13.94,O,58,Y5334,.3,38,N
+C2NM,31,1.5,5.65,H,45,Y3533,.5,44,N
+T2PM,34,3.7,12.11,O,40,N4533,2.4,44,N
+O1HF,27,6.7,4.26,R,0,Y2223,4.8,26,Y,11-Jan-2026,VCG
+S2GF,31,3.7,6.99,O,29,N3245,3.3,53,N
+M4PM,34,1.8,32.55,O,52,N3253,.2,38,N
+T2GF,26,6,11.75,O,11,N3423,2.5,60,N
+M1BF,29,5.9,3.92,O,53,N4245,2.2,35,N
+C1HM,27,2,3.86,H,40,N1244,1.2,35,N
+S1NM,25,4.4,4.08,O,34,Y3233,1.8,31,Y,02-Dec-2025,VMR
+S2HF,31,.7,6.29,R,0,N4143,.2,32,N
+O2NF,31,2.5,7.36,H,21,Y4314,1.7,18,Y,25-Nov-2025,VMR
+S2GF,36,3.8,7.77,H,15,Y1313,1,47,N
+H1HM,27,1.5,4.06,H,12,N3443,.8,49,N
+O2BM,26,1.9,6.91,R,0,N3153,1.4,25,N
+F2BM,31,1.7,8.54,R,0,N5443,1.5,35,N
+O2PM,29,9,7.44,H,29,N5124,2.7,7,Y,31-Jul-2025,VWL
+S4HF,44,2.1,20.13,H,87,N4541,.8,31,N
+O3GM,30,3.7,11.32,H,50,N5344,2.5,51,N
+C1GM,27,7,3.37,O,47,Y5353,3.6,33,Y,17-Oct-2025,VRL
+O2GM,30,1,11.61,O,25,N3333,.4,39,N
+S1NM,22,2,4.1,O,30,Y2233,1.1,26,N
+H2PF,28,8,6.64,H,52,N5445,6.4,39,N
+T3GM,35,4.5,16.27,H,15,N5533,3.6,34,N
+T4HM,42,1.7,26.8,H,27,N4333,1.1,10,N
+T1GM,26,3.4,4.66,O,9,N4445,.5,57,Y,02-Jan-2026,VMR
+O1GF,32,1.9,4.34,O,63,Y4332,1.2,20,N
+O1GM,23,3,4.81,O,18,Y4342,2.3,23,Y,10-Sep-2025,VMR
+S3GM,38,1.8,14.12,H,21,Y5424,.6,47,N
+T1BF,31,3.1,4.49,R,0,N3534,.7,40,N
+S2GF,26,1.4,10.26,O,69,Y3322,.4,47,N
+F1GM,25,1,4.73,H,11,N5534,.8,48,N
+M2GF,26,4.1,7.41,O,29,N3133,.6,48,N
+S1GM,25,3,4.32,R,0,N3352,.7,35,Y,28-Oct-2025,VHS
+T1BM,27,2,4.47,R,0,N2452,.2,1,N
+O2NM,33,2.5,5.97,O,38,N2445,1.2,36,Y,19-Aug-2025,VBP
+T3GM,30,6.9,21.15,H,56,N4253,3,27,N
+T4HF,37,2.8,35.94,O,66,Y4254,1.5,25,N
+O1NM,23,2.2,5.22,O,66,N2533,.4,29,N
+S3BF,32,9.7,14.85,O,20,N5452,4.2,41,N
+M2BM,32,2.4,6.97,O,38,N4342,2.4,31,Y,12-Feb-2026,VMR
+F4BM,36,2.5,29.42,O,16,N1544,1.8,36,Y,18-Aug-2025,IPR
+C1NF,26,3.6,3.37,R,0,Y4455,3.3,43,Y,30-Jun-2025,VCG
+S3NM,32,4.8,11.72,H,14,Y4544,3,32,N
+F1NM,28,4,3.92,O,73,N4344,3,45,N
+C3BF,35,1.4,11.69,O,26,N4454,.9,21,N
+S1BF,21,1,4.91,O,14,N5423,.2,35,Y,15-Mar-2026,VMR
+T2GM,36,3.2,7.65,O,68,Y4225,.7,30,N
+M1HM,26,4.3,3.43,O,21,Y4234,.9,26,N
+S1GF,32,.8,5.1,O,48,N5443,.6,27,N
+F3NM,35,7.9,14.8,R,0,N4424,1.2,22,N
+M1GM,27,4.7,5.06,O,68,N5353,1.9,31,N
+C2NM,25,5,6.19,H,11,N3143,3,41,N
+F3PF,40,4.6,14.71,O,11,N5415,2.5,40,N
+C3HM,36,.5,12.01,H,32,Y4455,0,27,N
+C3HF,35,6.8,12.79,O,37,N4444,2.2,47,Y,26-Nov-2025,VCG
+O1PF,27,3.6,4.75,O,59,N3224,2.6,56,N
+T3HM,35,2.4,12.06,H,19,N4322,1.3,12,N
+C3GM,31,3.5,13.65,H,45,N5421,1.3,29,N
+S1HF,28,4.1,4.25,O,71,N4354,2,23,Y,24-Aug-2025,VBP
+S2NM,30,2.4,5.72,H,59,Y5343,.1,42,Y,08-Jan-2026,VCG
+O2GM,33,2.3,8.46,H,68,Y3445,1.6,17,N
+O2NM,30,3.4,9.12,O,11,N3334,2.4,32,N
+C1GF,28,1.8,3.59,H,26,N5423,.1,36,N
+F1PM,26,4.8,4.69,O,29,N5314,4.5,21,N
+C3HF,32,3.2,12.2,O,42,Y1133,1.6,54,N
+O2BF,27,4.3,7.46,O,24,N3444,1.5,30,Y,07-May-2025,VMR
+S1BM,34,1.9,4.84,H,38,N3435,0,21,N
+F4BF,43,5.6,28.08,O,40,N2354,4.3,3,Y,07-Jun-2025,VCG
+T1NM,33,7.8,6.08,O,40,N4533,7.8,31,N
+S1PF,28,1,4.42,H,19,Y5343,.1,31,Y,24-Aug-2025,VHS
+O3BM,38,.9,13.76,H,11,Y2244,.7,13,Y,01-Jul-2025,VWL
+S2GF,34,2.5,7.67,H,32,Y2445,.8,34,N
+S1BF,27,2.2,4.2,H,49,N4423,1.9,35,Y,29-Aug-2025,VHS
+C1PM,26,5.9,3.87,H,9,Y4345,5,36,Y,29-Jan-2026,VHS
+S2NF,39,7.3,8.13,O,25,N1441,1.5,24,Y,05-Dec-2025,VRL
+O3BM,34,8.3,12.4,O,25,Y1413,3.4,31,N
+O3NM,39,1.4,13.7,O,6,N4435,.7,53,Y,02-Sep-2025,VCG
+M1HM,27,.3,3.96,H,5,N4444,.2,20,N
+O1GM,22,2,5.19,O,24,Y4243,.9,44,N
+C2NM,31,1.3,6.13,H,24,N3442,1,23,Y,18-Jun-2025,VHS
+O2BM,29,2.3,7.78,H,34,N2325,.7,67,Y,18-Mar-2026,VHS
+H2PM,28,.9,7.7,O,82,N5444,.6,24,Y,12-Feb-2026,VCG
+O1BF,25,5,3.45,H,46,Y5253,.3,0,N
+T4GF,44,5.3,26.03,H,30,N1445,2.5,33,N
+M1BF,22,2,4.81,R,0,N1335,1,33,Y,14-Aug-2025,VHS
+T1HM,24,4,5.82,H,10,N5433,4,25,N
+O3BM,33,5,12.61,H,39,N4433,3.1,44,N
+M2NF,33,3.2,10,O,57,Y3453,1.1,71,N
+M2BM,33,4.9,7.11,O,96,N5555,3.4,40,N
+S2HF,35,1.7,8.99,H,39,N3444,.3,29,N
+O1HM,27,3.3,4.72,H,38,Y3442,2.6,32,Y,13-Feb-2026,VWL
+S3BF,34,6.3,13.1,H,78,N4545,5.4,47,N
+S3GM,36,1.9,13.33,R,0,Y3253,1.4,8,N
+T2GF,25,1.2,9.86,H,25,N3345,.6,37,N
+M1NF,31,4.7,4.28,H,18,N4522,1.4,5,Y,05-Apr-2025,VMR
+T1NF,25,2.3,4.3,O,15,Y4431,2.2,13,N
+C1GM,28,2.1,3.03,H,52,N2314,1.1,41,N
+S2PF,27,7,9.4,H,39,N3554,.5,43,N
+O2BF,40,3.5,7.93,O,48,Y4443,.8,33,N
+S2BM,34,7.2,7.87,O,11,Y3324,2.7,49,N
+S2BM,34,3.3,6.15,H,18,N1243,2.5,20,N
+M3GM,33,.8,16.51,O,28,N5333,.7,40,N
+S3NM,31,2.2,13.31,O,110,Y3422,1.9,35,N
+M2BM,28,1.5,7.54,O,39,N4335,.5,26,N
+S3PF,38,1.3,16.33,R,0,Y4344,.6,26,N
+S2GM,39,1,4.56,H,24,N3443,.1,61,N
+C2GF,34,2.7,5.08,H,67,Y4144,1.6,49,N
+C2BM,34,4.1,7.76,O,27,N1534,2.2,35,N
+C2GM,31,5.9,6.51,O,36,N3343,2.5,12,N
+O1GM,23,3,4.63,O,51,N1453,.4,49,Y,28-Sep-2025,VBP
+F1NF,32,3,3.63,O,74,N4233,.4,38,Y,25-Jul-2025,VWL
+M2BF,28,1.4,6.74,O,39,Y5411,1.4,28,Y,27-May-2025,VRL
+C1GM,21,1,3.75,H,22,N4444,.2,19,N
+M3PF,39,1.1,15.8,R,0,Y2443,1,28,Y,09-May-2025,VMR
+S1GM,27,6.3,4.02,H,84,N4555,.2,39,N
+S2PM,34,1.4,5.66,H,37,Y4342,1.2,8,N
+H1PM,26,.4,4.43,H,26,N4223,.1,22,N
+T1HF,33,.7,6.05,H,20,N4252,0,29,N
+S1NM,21,1,4.36,O,12,N2433,1,47,N
+M2PM,29,6.6,7.56,O,16,N3344,.2,26,N
+T4HM,37,2.2,25.56,O,20,Y3545,1.9,42,N
+C1BF,30,2.6,3.43,O,63,N2453,.4,42,N
+O4BF,40,1.9,19.53,H,32,Y1435,1.6,6,N
+M2NF,37,3.8,7.48,H,45,Y5543,1.9,47,N
+T1GM,27,2.6,4.63,H,19,N3424,1.1,44,N
+C4PM,39,7.4,18.78,H,32,Y3254,0,2,N
+S3PM,34,1.3,15.72,O,39,Y3432,.9,35,Y,05-Feb-2026,VBP
+S1NF,23,1.1,3.73,H,63,N4223,0,18,Y,08-Jun-2025,VBP
+S1PF,34,5.9,3.67,O,19,N2414,4.6,40,N
+S1NM,26,5.3,5.16,H,31,Y3443,1,31,Y,15-May-2025,VMR
+S2NM,28,1.1,7.58,O,31,Y2544,.9,36,Y,24-Aug-2025,VBP
+C1PF,30,5.6,3.22,O,22,N2125,3.3,45,Y,09-Jul-2025,VBP
+S2GF,34,4,8.81,H,28,N4543,2.4,30,N
+S4NM,37,1.5,22.54,H,52,Y4314,.9,33,N
+T1NM,30,.6,5.19,O,37,N1453,.6,51,N
+F3BM,37,1.3,16.88,O,18,Y4434,.2,33,Y,18-Oct-2025,VWL
+T2NM,36,2,8.47,H,38,Y3454,.7,16,N
+O4NM,45,2.4,17.72,H,34,Y4435,1,40,N
+F1HF,32,.9,5.03,H,53,N2134,.7,50,N
+S2HF,31,4.2,5.74,O,46,N3453,3.5,20,N
+S3GF,34,4.2,14.62,O,27,N2343,1.6,36,N
+C3BM,40,1.8,10.19,H,11,N2153,1.6,44,N
+T1NF,27,7,5,O,14,N3443,1.7,37,N
+S3NM,33,1.2,14.06,H,44,N4454,.9,31,N
+S3NM,36,5.6,15.4,O,30,Y3135,.4,36,Y,21-Jan-2026,VBP
+T2BM,35,4.3,8.35,R,0,N3244,4.1,24,N
+T1GM,31,7,4.31,O,7,N3333,3.4,27,N
+M1PM,21,1,4.66,H,16,N2441,.4,44,Y,10-Feb-2026,VMR
+M2BM,37,4.1,7.49,O,44,Y3343,3.5,13,Y,07-Apr-2025,IPR
+M1NM,36,4.4,3.74,H,68,N2223,1.1,33,Y,07-Oct-2025,VMR
+T2NM,35,.5,10.33,O,50,Y4453,.3,37,N
+F2NM,32,3.1,6.09,O,10,N2324,2.5,44,N
+H3NF,40,2.8,11.37,O,41,N5333,1.5,50,N
+S2BM,33,1.2,7.99,H,40,N3444,.6,29,N
+C1BM,25,.7,2.97,H,46,Y2244,.2,25,Y,21-Dec-2025,VBP
+O2NM,31,3.8,8.08,R,0,Y4253,3.2,18,N
+F2NF,31,.9,8.34,H,16,N5254,.3,30,Y,04-Sep-2025,VCG
+H2GM,32,1.2,7.82,H,19,N5532,1.1,55,N
+F1BM,23,3,4.28,H,31,N2243,2.5,32,N
+O1GF,24,4,4.14,O,48,Y3334,1.6,44,N
+T1GM,30,1.1,4.95,H,73,N3433,.7,32,N
+T2NF,30,2.5,9.29,O,18,N4245,1.9,13,N
+S1PF,24,4,4.07,H,28,Y3433,2.1,0,Y,17-May-2025,VWL
+O1GM,27,1.4,4.03,H,17,N3243,.1,17,N
+T4PF,37,2.8,27.51,H,23,N4333,.1,15,N
+C2BF,33,2.4,8.88,H,40,Y5313,.2,5,Y,20-Oct-2025,IPR
+C4BM,42,2.4,25.26,O,17,N3523,.9,0,Y,04-May-2025,VWL
+C1NM,31,.4,3.55,O,10,N1112,.3,39,N
+S3NM,29,.6,9.97,O,24,N4552,0,69,Y,13-Mar-2026,VRL
+T2BM,38,.9,11.03,O,39,N5333,.4,44,N
+M2BM,29,.9,4.92,H,40,N5334,.2,13,Y,12-Dec-2025,VBP
+T4NF,32,7.6,25.71,O,40,N4412,5.4,36,N
+F3GM,38,4.7,15.34,O,50,N3423,1.6,40,N
+S2NF,29,.5,7.47,O,24,Y3333,.2,48,N
+M1HM,29,4.6,5.72,H,29,N3554,3.8,22,N
+S4PM,42,3.8,27.2,O,27,Y5233,3.1,52,N
+S3BM,39,2.2,13.35,H,13,N3433,1.4,49,N
+O2NM,31,3.7,7.23,O,54,Y3343,2.9,15,N
+S2GF,27,2.7,7.29,O,51,Y4444,1.5,51,N
+F3BF,31,.5,12.91,O,40,N1433,.3,30,N
+M1GM,28,1.7,3.79,H,44,Y2453,1.1,32,N
+S2BM,34,1.2,5.38,O,25,N1353,.3,36,Y,10-Nov-2025,IPR
+C2BM,33,8.4,7.68,O,36,Y2244,.6,21,Y,13-May-2025,IPR
+O1HF,22,2,4,H,43,Y3324,1.4,42,N
+T3BM,42,1.9,18.01,H,27,N1243,1.5,31,N
+T1PM,28,7.4,4.94,H,30,N2232,6.9,28,Y,06-Jul-2025,IPR
+C2GF,27,.8,6.25,H,23,Y3355,.8,60,Y,10-Jul-2025,VHS
+O2NF,33,2.3,8.41,R,0,N3235,1,38,N
+H2GM,37,6.9,7.97,R,0,N3143,5.2,17,N
+T1PM,27,2.3,5.93,H,64,N3242,.2,32,N
+H1BM,30,2.5,5.05,H,78,Y4433,2.3,33,Y,01-Sep-2025,VWL
+T3PM,35,2.9,15.09,H,22,N5444,2.7,49,N
+S1NM,27,6,3.27,O,39,N4423,4.1,32,Y,05-Dec-2025,VCG
+S1GM,27,1.4,5.05,H,67,Y3344,.6,22,N
+S1NM,24,3.5,2.89,H,39,N3534,1.3,17,N
+M3PM,32,1.4,14.11,O,18,N1524,0,16,N
+S1GM,28,8,4.72,R,0,N5241,4.5,32,Y,11-Aug-2025,VCG
+H4GM,40,2.2,22.58,O,30,N4232,2.1,67,Y,21-Feb-2026,VBP
+C1BF,32,.4,3.14,O,28,Y3555,.1,80,N
+C2NM,27,2.7,6.81,O,37,Y2234,2.4,26,Y,10-Mar-2026,VWL
+O4GF,38,.9,28.86,O,14,N4242,.5,24,N
+O2NM,30,7.3,7.12,R,0,Y4444,5.6,32,N
+S2NM,30,1.5,9.97,H,72,Y3243,1.5,36,N
+M2GF,34,2.7,6.03,H,37,N5341,2.3,8,N
+O1NF,34,3.1,3.83,H,12,N4344,1.5,41,N
+S4HM,44,4.6,17.94,O,21,N4224,3.4,17,N
+S2NM,37,2.1,9.88,O,22,N4423,1.7,34,N
+T1NM,31,2.8,5.9,O,39,N3425,.4,22,N
+T4PM,39,4.9,24.26,H,64,N4342,2,21,N
+F3GM,36,1,16.78,R,0,Y5443,.1,33,N
+O4GM,44,4,25.77,O,60,N4433,0,22,N
+S1NF,33,1.8,4.36,R,0,Y5335,1.7,36,N
+O2HM,31,2.7,8.32,O,45,N4233,2.1,36,N
+T2BM,27,1.3,7.3,O,73,N3232,.7,26,Y,01-Dec-2025,VBP
+O4NM,37,4.5,26.83,R,0,N5143,1.7,26,Y,24-Sep-2025,VHS
+C2PM,31,6.4,6.05,H,20,Y5334,1.7,24,Y,26-Jul-2025,VBP
+O1GM,32,2.8,3.86,O,42,N2344,1.4,18,N
+O1NF,31,1.2,4.99,H,10,N3334,.2,34,N
+C2PF,34,2.2,6.49,H,91,Y2354,.5,39,Y,08-May-2025,VHS
+O3NF,36,.4,13.06,O,86,N5343,.1,17,N
+T2PM,31,.5,10.27,H,57,N3214,.3,22,Y,26-Nov-2025,VCG
+C1NM,23,3,3.52,H,27,N3245,.4,6,Y,15-Feb-2026,VCG
+T3GM,28,4,17.28,O,35,N5355,1.9,46,N
+S3GM,33,.8,14.69,O,93,N3435,.7,37,N
+C1BM,29,7.1,3.5,O,29,N5223,2.3,1,N
+M3BM,37,.5,21.06,H,46,Y4234,.1,24,N
+T4NM,46,1.3,30.01,R,0,Y3313,.6,28,N
+T1BM,23,3,4.22,H,39,N2243,2.5,28,N
+T1NF,24,3.8,5.05,O,24,N1444,1.7,37,N
+T2PM,30,4.6,10.57,H,18,Y4234,3.5,23,N
+S2BF,33,6.7,7.42,H,18,N4315,5.2,25,Y,06-Apr-2025,VCG
+T3BM,36,3.4,22.41,H,37,N5252,.9,52,N
+M2BM,29,1.1,5.75,O,48,Y1533,1,55,Y,24-Sep-2025,VWL
+S3HM,30,3.1,13.98,H,34,Y5543,.9,47,N
+T1GF,24,4,4.77,H,25,N4343,1.9,24,N
+C1GM,29,3,2.94,H,32,Y5255,.9,14,Y,10-Aug-2025,VWL
+T1NF,27,2.9,6.1,R,0,N2354,1,44,N
+O1HF,25,1.1,3.14,H,23,N2333,.2,39,Y,09-May-2025,VBP
+C2NM,33,9,6.08,O,53,Y2533,7.5,30,N
+F2BM,29,4.8,6.61,H,9,N1453,.4,20,N
+C1NF,26,4.4,2.71,O,37,N2343,.2,10,N
+O3NM,33,1.6,14.24,H,34,N5254,1.5,36,Y,10-May-2025,VCG
+H4BM,42,.7,29.22,O,30,N3335,.6,29,N
+F1HM,30,.8,4.72,H,31,N4223,.8,28,N
+S2NF,21,1,6.69,O,62,N1433,.1,8,Y,12-Mar-2026,VBP
+T3NF,40,4.8,22.38,H,27,Y2554,1.9,36,N
+T2NF,27,1.6,8.02,H,29,N5323,.8,32,N
+T2BF,35,3.4,8.14,H,31,Y3342,2.2,44,N
+O1HM,26,2.1,5.01,O,65,N4532,1.8,26,N
+M2PM,31,3.8,7.68,H,31,N4423,1.6,38,N
+C2BM,28,.5,5.56,H,45,Y5423,.4,47,Y,04-Dec-2025,VCG
+S3HF,36,9.7,14.63,O,20,N4231,4.6,69,N
+F3PM,33,4.8,15.03,H,25,N3253,.1,25,N
+T3GF,37,4.4,19.85,O,49,N3333,.3,41,N
+S1GM,26,6,4.69,O,34,N5555,2.5,45,N
+F2NF,32,.8,7.99,O,28,N5253,.3,51,N
+T1GF,25,1.7,5.22,O,24,N4433,1.4,53,N
+O2PM,27,.3,6.19,H,62,N3213,.2,52,N
+O4HM,32,4.1,23.4,H,15,N4143,1.8,31,N
+C2GF,39,1.6,7.03,H,32,Y4443,1.2,50,N
+T2GM,28,2.1,8.86,O,66,N4543,.3,31,Y,06-Dec-2025,VBP
+T2PM,30,2.3,10.24,H,22,N5454,1.9,18,Y,03-Jul-2025,VCG
+S2PM,29,7.8,7.04,H,25,Y3554,3.4,25,N
+F2GM,30,1.7,9.7,O,42,N4413,.3,40,N
+T2HF,24,.9,8.81,R,0,Y2353,.1,40,Y,10-Dec-2025,VWL
+C4HF,35,4.5,20.56,H,25,Y3143,.6,0,N
+T2GF,28,2.3,8.22,O,15,N4433,.8,36,N
+T1NF,31,.4,6.7,O,34,N3342,.3,34,N
+S2PM,26,1.1,7.43,O,32,N4534,.4,34,N
+C2NM,29,2.7,6.37,R,0,Y3544,2.1,34,N
+S1GM,31,1.6,4.01,O,39,Y3434,1.2,32,Y,26-Sep-2025,VMR
+S2PF,35,4.3,9.05,H,16,Y5422,.5,47,N
+T2NF,28,.5,9.66,R,0,Y4535,.4,26,Y,12-Sep-2025,VWL
+T1GM,33,2.1,6.22,O,28,N4241,1.7,32,N
+O1NM,34,2.8,3.38,H,25,Y1234,.3,35,N
+C4GM,35,5.1,23.44,O,37,Y4342,2.8,42,N
+O1HM,28,1,4.15,H,50,N5413,.4,23,N
+T2PM,33,4.4,10.75,O,33,Y2344,4.3,25,N
+T1BM,27,5,4.53,O,10,Y4324,5,49,Y,21-Jul-2025,VBP
+S1GM,30,1.9,4.47,H,26,N4243,.2,23,Y,24-Oct-2025,VWL
+O1GM,31,9.4,4.09,R,0,N1214,5.4,43,Y,03-Jan-2026,VHS
+O2BM,29,6.2,6.89,H,10,N3433,5.9,27,N
+O4BF,36,.8,31.45,O,22,N3354,.8,40,N
+M1NM,28,.5,4.6,O,26,N4334,.3,37,N
+C2BF,29,4.2,6.01,O,30,N5444,1,27,N
+M2PM,35,.9,7.38,O,54,N2344,.7,17,N
+F2HM,31,4.5,7.96,H,55,Y2545,3.8,60,N
+S2BM,29,1.9,10.36,O,8,Y2343,.9,22,N
+S3GF,37,1.1,14.53,O,48,Y5134,.3,41,Y,22-May-2025,VMR
+C1HM,25,4.5,4.15,H,68,N3224,4.2,36,Y,11-Aug-2025,VWL
+O4PF,40,2,20,O,57,Y5444,1.1,11,N
+T1PF,31,1.8,4.26,H,28,N5424,1.5,20,Y,19-Nov-2025,VRL
+S2BM,35,2.5,7.89,H,42,Y2443,1.1,34,Y,21-Sep-2025,VWL
+S2PF,30,1.1,7.8,H,24,Y4413,.8,55,N
+S1PM,30,.6,3.53,R,0,Y4133,.4,39,N
+O2NM,32,4.7,8.99,H,36,N4443,3.5,28,N
+M2GM,31,4.2,4.88,H,39,N4244,3,63,N
+S1BM,30,2.4,4.58,R,0,N3343,.6,22,N
+C4BF,37,8.8,20.13,H,18,Y2423,.1,32,Y,04-Nov-2025,VWL
+S2GM,32,9,8.17,O,7,Y5444,5.8,19,N
+T2HM,28,3.3,11.49,H,10,N3415,.1,8,N
+O1NF,30,3.8,3.9,O,29,Y3343,1.4,22,N
+T2BF,27,7,10.82,O,31,N3143,3.1,24,N
+C1GF,29,3.9,3.11,O,19,N2433,2.2,28,Y,27-Feb-2026,IPR
+T3PM,32,5.2,18.4,R,0,N5153,4.9,47,N
+T3PM,39,5.1,16.55,H,26,N4453,2,30,N
+F2NM,34,2.3,7,H,12,N2253,1.9,52,N
+H1PM,29,3.2,4.04,O,44,Y2341,1.8,43,N
+S2BM,33,5,9.73,R,0,N3513,3,26,N
+S1NM,26,1.6,4.38,O,26,N5531,.4,43,N
+F3NM,30,1.3,16.39,O,18,N4354,.1,30,N
+C1NM,25,5,3.16,O,37,N2345,1.4,49,N
+C3NF,27,5.3,12.53,H,43,N2352,5.1,43,Y,08-Jun-2025,VHS
+T1PM,21,1,4.39,R,0,N4435,.4,30,N
+O1GF,26,4.2,4.39,O,34,N1233,1.9,42,N
+O2NF,26,3.7,7.79,O,109,N3433,1.5,40,N
+O3NM,33,3.3,15.52,H,37,N3513,.3,28,N
+S3GM,34,4.3,16.2,O,11,N2534,2.2,42,N
+O2NM,27,3.8,6.04,O,44,N5324,1.1,39,N
+O1HM,33,3.4,3.84,R,0,Y4234,3.2,40,N
+S1GF,28,1.4,3.47,H,32,N2254,1.4,47,N
+S3GM,34,2.7,12.07,H,35,N2344,2.5,14,N
+C3GM,34,5.8,11.25,H,26,Y3442,4.4,0,N
+T1BM,23,1.3,5.02,H,51,N3333,.6,13,N
+C2BM,34,3.1,6.4,H,20,N2531,.2,29,Y,12-Jul-2025,VCG
+F1NM,33,6,5.2,O,64,N5433,5.6,40,Y,27-Mar-2026,VCG
+O2NM,34,7.5,8.07,R,0,N5534,4.4,33,N
+O4NM,38,1,38.03,R,0,N4433,.4,36,N
+M1BM,23,3,3.82,O,82,N3333,1.1,18,N
+C2NF,33,2,5.45,H,24,Y3343,1.3,49,Y,08-Jun-2025,VBP
+S2NM,36,.9,5.97,R,0,N5333,.3,34,N
+T2HM,25,4.1,7.52,H,31,N4224,.6,21,N
+T2PM,36,3.1,8.41,O,48,N4322,.4,52,N
+S1GM,23,3,4.11,H,113,Y2223,.9,43,Y,05-Jan-2026,IPR
+F3NF,39,7.2,15.03,O,40,N5343,2,20,N
+T1GM,31,3.6,5.08,H,12,N5453,1.4,51,N
+M3PF,39,2,16.35,H,35,Y4424,1.3,33,N
+C2BM,27,2,6.49,H,38,N3132,1.4,28,N
+F2BM,23,1.4,8.23,O,61,N3445,.3,27,N
+S3NM,32,1.4,14.56,O,18,Y3235,.5,34,Y,12-Jul-2025,VBP
+M1GM,31,2.2,3.86,R,0,Y5542,1.7,35,N
+O1GM,33,6.5,4.59,H,24,Y4533,3.6,35,N
+F1NM,24,3.9,4.21,O,32,Y4325,3.7,49,N
+T4PF,39,5.1,31.48,H,16,N3343,4.1,38,N
+H3BF,30,3.4,23.62,H,11,N3233,2.4,16,N
+S1NM,21,1,4.44,O,10,N3443,1,27,N
+H3GM,26,4.5,13.46,O,26,Y2312,1.8,30,N
+T2PF,33,7.1,9.73,O,10,N3443,.4,50,N
+T2NM,28,4.9,8.89,H,28,N5343,4.2,16,N
+T3HM,28,3.2,12.07,R,0,N2434,1.1,45,N
+H1HM,27,1,4.97,R,0,N3331,0,40,Y,24-May-2025,VMR
+T1GF,23,1.1,6.45,O,29,N5233,.1,59,Y,21-Dec-2025,VHS
+T2PF,29,2.6,9.85,O,43,N4553,1.1,29,N
+O2GM,31,3.6,8.67,O,49,Y2435,2,28,N
+O3GF,36,.4,12.88,O,54,N4343,.2,30,N
+T2PM,28,5,7.69,H,19,N5513,.8,28,N
+O1NF,33,7.4,5.67,H,13,N2343,.1,49,N
+M2NM,32,5.1,6.58,O,38,Y3124,4.7,51,N
+O2GM,29,2,8.56,O,7,N4424,.6,36,N
+C1GF,29,4.6,3.97,R,0,N3141,1.5,31,N
+C2NM,34,3.8,7.13,H,60,Y1321,2.7,26,N
+F2NM,33,3.5,9.75,O,21,N1445,.7,9,Y,08-Nov-2025,IPR
+O1BF,28,8,4.96,H,15,Y5343,1.2,57,Y,30-Oct-2025,VHS
+H3GF,33,1.5,11.28,O,33,N5233,.7,26,N
+T2GM,30,3.2,8.99,O,22,N2213,2.9,54,N
+C3NM,39,1.1,11.65,O,32,N5453,.5,49,N
+C1NM,34,2.3,4.51,O,10,N4554,1.6,59,N
+O1PF,28,2.2,5.64,H,36,N1443,.2,30,N
+O1PM,31,1.1,4.63,O,22,N5235,.9,13,N
+M2HM,27,3.4,7.74,H,19,Y1313,3.1,30,Y,28-Mar-2026,VCG
+T2GF,23,2.5,8.96,O,34,N4444,2,25,N
+O3NF,36,.8,15.65,H,73,N3344,.6,29,N
+O2BM,34,3,6.33,R,0,N3443,.6,39,N
+M3NF,38,3.3,11.62,O,22,N3142,1.4,38,N
+S2GF,33,8.4,7.87,R,0,Y3543,8,28,Y,09-Jan-2026,VCG
+H2PF,29,.4,6.81,H,23,N4534,.2,49,N
+T1NM,31,2.6,5.37,H,39,N2341,1.7,46,Y,30-Jul-2025,VRL
+O3HM,38,2.1,15.09,R,0,Y3314,1.7,37,Y,22-Oct-2025,VHS
+T1GM,27,1.4,5.63,H,19,N4533,.3,27,N
+T2NF,30,5.4,8.6,O,14,N4452,4.8,41,N
+O1PM,29,9,5.31,O,91,N4334,6.8,40,N
+T2NM,36,.3,9.32,O,22,N4443,.1,2,N
+T3BM,32,3.9,15.58,H,18,N5523,1.6,40,N
+O1PF,28,2.5,3.1,R,0,N5224,2.1,0,Y,30-Jun-2025,IPR
+T1NM,29,1,4.09,O,32,N5343,.5,38,Y,02-Feb-2026,VBP
+F2NM,31,2.8,6.7,H,16,N3343,1.6,27,N
+C2HF,32,3.7,6.08,H,44,N2334,.2,33,N
+S2GM,30,2.4,6.3,O,24,N3453,1.4,40,N
+F3BF,45,1.4,11.16,R,0,N4344,.5,50,N
+O1HM,28,1.6,5.47,O,23,Y3543,1.1,33,N
+S2NM,35,4.6,7.59,H,32,Y3434,2.3,56,N
+F3PF,33,3.2,13.06,O,7,N3413,2.1,30,N
+O1NM,29,1.6,4.23,H,90,Y4424,1.6,58,N
+S1NM,21,1,3.85,O,23,N3354,.4,51,N
+S3NM,34,4.3,14.04,H,18,N4442,1.3,20,N
+F2BM,32,3.2,8.81,O,75,N4443,1.7,47,N
+O2NM,23,3,7.5,H,51,N3554,0,50,Y,10-Sep-2025,VRL
+T2BF,30,4.6,8.21,H,22,N3433,3.9,25,Y,10-Jan-2026,VBP
+O1BF,32,4.9,4.31,O,51,N3522,4,20,N
+T2NM,31,5.7,8.03,H,58,N5121,5.4,22,Y,21-Oct-2025,VMR
+T1GF,30,2.1,5.7,O,22,N4345,.6,38,N
+F1BF,28,2.2,5.47,H,39,Y4533,1.8,34,N
+S1HM,31,1.9,3.87,O,38,N3333,.9,29,N
+S1GM,21,1,4.07,H,69,N3534,.7,8,N
+S1BM,26,1.6,3.51,O,15,Y4312,.7,29,Y,13-Apr-2025,VHS
+O3HF,39,1.5,12.39,O,57,N3355,.4,48,N
+M3GM,34,2.5,13.59,O,35,N3453,2.1,1,Y,26-Jul-2025,IPR
+F2NM,25,2.1,7.79,O,5,N4314,1.7,56,N
+S2NM,24,4,10.17,O,68,Y2534,1.7,52,N
+O1BF,30,2.7,4.76,O,22,N2332,2.4,12,Y,07-Jun-2025,VMR
+S1GM,28,.9,5.12,O,33,N4335,.4,37,N
+T1PF,30,3.8,4.37,O,32,N3332,3.6,43,Y,07-Jan-2026,VCG
+O2NM,37,2,7.16,O,33,Y4214,.7,38,Y,11-Mar-2026,VWL
+M2HF,27,.9,7.16,O,50,N3334,.2,25,N
+H1BM,27,7,4.19,O,34,Y5323,1.9,25,Y,14-Jun-2025,VMR
+C3NF,32,2.6,10.62,H,18,Y5155,1,17,N
+O1GM,24,4,4.31,R,0,N5332,3.2,27,N
+C1PF,24,4,3.39,H,10,Y3243,1.2,37,Y,19-Aug-2025,VMR
+T4BM,42,1.9,42.51,O,33,Y5453,1.3,39,N
+F1NM,28,5.9,4.7,O,29,Y4345,.1,42,N
+S4BF,34,3.6,22.98,R,0,N4313,3.5,38,N
+T1BM,26,3.9,4.68,H,9,N3333,1.5,22,N
+F2NF,31,2.2,6.86,R,0,N4453,1.3,37,N
+C1BM,27,7,3.06,H,48,N5445,.9,7,N
+S2PM,25,5,7.59,R,0,N3533,.5,27,N
+C1HF,23,2.2,2.72,R,0,Y2353,2.1,53,Y,04-Jul-2025,VBP
+S2NM,34,2.5,7.39,R,0,N3443,.9,11,N
+O1BF,21,1,4.78,O,85,N2233,0,54,N
+T1PF,28,2.5,6.36,H,22,N2333,1.8,25,N
+O3GM,37,5.6,11,H,20,N1453,.7,13,N
+O2NM,30,9.2,8.25,H,27,Y4254,9,27,N
+S1HF,25,5,3.93,O,68,N2333,1,19,Y,22-Jul-2025,VMR
+S3NM,40,3.1,10.48,H,20,N4344,.6,47,N
+O3BM,32,1.8,15.38,O,47,N4233,.9,32,N
+T2HF,34,2.1,7.04,O,31,N5243,1.7,30,N
+O4NM,39,3.7,27.96,H,58,N3453,.8,10,N
+S1BM,25,1.2,5.28,H,46,N2434,.9,43,Y,10-Dec-2025,VRL
+C2GF,30,1.2,6.95,O,55,Y4134,.6,44,Y,23-Nov-2025,IPR
+T3GF,32,1.4,18.7,H,37,N2522,.4,35,N
+O2PM,34,3.7,6.59,H,73,N5344,3.2,37,N
+S4NM,38,2.6,23.22,H,46,N1344,2,39,N
+T1NM,32,4.2,6.35,O,54,N4343,.5,24,N
+F1GM,28,.6,4.03,H,24,N2245,.1,40,Y,29-Jul-2025,VBP
+C4NM,37,.9,16.85,H,33,Y2354,.2,43,N
+S1HM,24,2.4,5.48,O,4,N4444,.5,38,N
+S1NF,21,1,4.66,O,66,Y5354,.5,19,N
+O2BF,31,2.2,7.99,R,0,N3333,.8,40,N
+C1GF,26,3.4,2.7,H,36,N3334,2.8,16,Y,31-Dec-2025,VBP
+S2BM,23,1.4,7.18,H,51,Y3332,.4,29,Y,07-Sep-2025,IPR
+S2BM,26,3.7,7.55,H,47,Y3533,2.6,31,N
+F4BM,40,3,33.07,H,56,N3214,.6,15,N
+C2HM,31,2.6,7.68,R,0,N5413,2.3,29,N
+O1PF,27,1.7,4.18,O,36,Y3423,.7,24,N
+S2HM,30,4,8.72,O,66,N5433,3.8,28,Y,31-Jan-2026,VCG
+T1GM,30,3.9,5.18,O,10,N3543,3.9,23,N
+C1PF,26,5.1,3.52,H,29,Y5442,2.5,0,N
+C1HM,30,2.7,3.71,O,12,Y1215,2,7,Y,05-Mar-2026,VHS
+M1NM,26,1.7,3.83,O,16,N3254,0,27,N
+H3HF,35,1.4,12.7,H,34,N4323,.3,41,N
+S4NF,38,4.9,26.59,O,31,N3454,4.6,36,Y,17-Jul-2025,VCG
+T2HM,31,1.2,8.23,O,20,N3243,.7,24,N
+S1BM,28,2.9,4.23,O,68,Y4224,2.3,36,Y,29-Aug-2025,VMR
+S1PM,23,3,4.23,H,43,Y5334,2.7,46,N
+C2NM,27,7,6.92,O,44,Y3333,4.2,12,N
+O2BF,33,4.1,6.46,H,39,N3134,3.6,7,Y,17-Apr-2025,VBP
+M4NF,34,3.8,18.21,H,10,N5213,1.1,14,N
+C1NF,25,3.7,4.14,H,38,N3343,1.3,22,N
+O1HM,27,.4,4.46,O,11,N3345,.2,45,N
+T2GM,35,1.4,7.5,H,41,Y2424,.5,36,N
+T4BM,37,1.8,24.52,O,21,N4243,1.5,40,N
+C2BF,25,.8,6.19,H,43,Y2433,.6,14,Y,11-Dec-2025,VWL
+O1BM,24,3.6,3.45,O,56,Y4523,2.7,33,Y,14-Feb-2026,VWL
+C2BF,28,2.7,6.85,R,0,N3243,1.7,31,N
+C3NM,32,6.3,14.87,H,31,N5243,2.9,38,Y,15-Mar-2026,VMR
+M3GM,33,4.3,14.39,H,45,Y4333,3.3,39,N
+S2PF,32,.6,5.84,O,28,Y1435,.5,23,N
+S1BF,26,3.9,4.49,O,30,N3243,.5,20,N
+H1PM,28,2.6,4.63,O,47,N4343,1.1,40,Y,30-Dec-2025,VHS
+F1GM,25,5,3.62,O,38,N4354,2.9,37,N
+O1HM,25,5,4.58,R,0,Y1344,2.1,56,Y,29-Sep-2025,VMR
+F2GF,32,9.4,8.32,H,53,N2343,5.7,25,N
+S4BF,39,1.2,20.72,O,39,N3333,.9,25,N
+T2NM,35,2.5,9.81,O,14,N1242,1.5,10,Y,06-Apr-2025,VHS
+T1NM,26,4.5,5.86,R,0,N2414,1.2,34,N
+T3PF,35,5.1,20.94,O,24,N4512,4.7,22,N
+T3GM,30,1.3,18.14,O,32,N3244,1.1,47,Y,10-Sep-2025,VHS
+H1BM,30,4.2,4.33,R,0,Y4523,.4,50,N
+C3GM,29,1.1,8.94,O,23,N3353,.5,62,Y,30-Oct-2025,VWL
+S2BM,31,.8,8.31,O,26,N4441,.1,34,N
+M2GF,32,3.1,8.75,O,17,Y2342,2.2,30,N
+C1PF,35,3.6,3.91,H,43,N1343,2.7,31,N
+H2NM,32,2.3,7.1,H,42,Y3333,1.9,51,Y,29-Dec-2025,VBP
+M2BM,24,4,7.94,H,25,N3353,2.5,23,N
+F2BM,32,6.4,6.62,O,34,N4342,2.6,27,N
+M2BM,27,1.2,6.05,O,30,N5334,.5,46,N
+C3BM,37,1.2,10.04,O,60,N2444,1.1,49,N
+O1NM,28,3.7,3.85,O,22,N5443,.7,37,N
+S1PM,27,2.3,4.6,H,14,Y4354,.4,27,N
+S3GM,34,2.7,15.69,O,58,Y5443,.5,13,N
+M2NF,30,4,7.22,R,0,N3224,.1,0,Y,06-Aug-2025,VWL
+T3BF,33,4.6,22.87,O,22,N1143,1.1,66,N
+O1NF,22,2,4.25,O,48,N4342,.9,13,Y,15-Mar-2026,VMR
+M2PM,38,1.4,8.16,O,18,N3233,.1,23,N
+T3GF,35,5.3,15.88,H,44,Y4212,1.9,18,N
+T2GM,33,3.4,9.46,H,24,N4454,1.3,43,N
+M1BF,23,3,3.6,H,13,N2333,.9,36,N
+S4HM,38,3.4,19.25,H,22,Y1442,2.6,17,Y,12-Jan-2026,VBP
+S1GM,27,1.1,4.03,O,29,N4532,.8,42,Y,24-Aug-2025,VMR
+T1BM,26,1.1,4.23,O,32,N2333,.1,40,N
+F2PM,27,7,8.88,H,47,Y5313,6.9,52,N
+C2BF,28,2.6,6.81,H,24,Y5345,.6,46,N
+O1PM,27,1.8,4.51,O,11,N3454,0,52,N
+S1GF,27,2.8,4.23,O,14,N4213,.4,53,N
+O4PF,40,1.6,28.31,R,0,Y1333,.3,39,N
+T1NM,28,7.1,5.24,R,0,N4434,.8,30,Y,05-Nov-2025,IPR
+F3BM,40,3.3,15.36,O,16,Y3443,2.6,62,Y,18-Feb-2026,VRL
+T1PF,26,6,5.11,O,47,N4433,.6,30,N
+F4NM,38,5.1,27.32,H,58,N5545,1.8,25,N
+S1NM,26,6,4.24,H,26,N4343,2.4,53,N
+T1HM,30,2.3,6.2,R,0,N1455,2.3,47,N
+T3HM,33,5.2,20.66,H,63,N4123,1.8,20,N
+H3BF,30,4.5,10.86,H,69,N5344,3.7,32,N
+S3HF,36,3.8,11.48,H,19,N1343,.7,33,N
+F1BF,24,2.5,4.06,O,11,N4422,1.5,8,N
+T3GF,38,7.7,19.18,O,50,N4344,2.8,26,N
+F1GM,24,4,5.93,O,33,N3344,2,34,N
+O2HF,30,.8,6.96,O,71,Y2235,.2,45,N
+O1NF,26,3.4,2.6,O,39,N3333,.6,21,N
+M2NF,33,1.3,6.66,O,28,N5433,1.2,36,Y,20-Jul-2025,VWL
+S2BM,25,4,6.59,H,15,N3434,1.9,30,Y,29-Sep-2025,VBP
+T1BF,24,4,4.52,R,0,Y4513,2.5,9,N
+C2GF,25,1.2,7.92,H,53,N4333,0,50,N
+C4BF,44,1.4,23.06,O,77,Y5352,.3,45,N
+S4HM,38,2.6,30.81,R,0,N4315,1.1,38,N
+M1NM,32,2,4.44,O,32,N4543,1.1,20,N
+S2PM,37,9.9,8.53,R,0,N3114,8.1,44,N
+S1HM,25,1.5,5.17,O,45,N1444,.8,17,N
+H4BM,40,5.2,22,R,0,N4324,4.6,49,N
+O2PF,36,5,7.8,O,62,N5254,4,22,Y,05-Nov-2025,VMR
+T2BM,27,5.7,10.25,H,19,N3542,3.4,5,N
+F1GM,25,3.9,3.91,O,17,Y3424,2.4,23,N
+M2PF,33,5.5,7.19,H,8,Y4453,1.3,16,N
+C1HM,26,4.5,3.07,H,26,N2454,1.2,26,N
+T2GM,27,7,9.79,H,50,N4254,2.4,26,N
+C1GF,28,4.4,5.08,O,35,N3553,.5,9,N
+O3BF,28,1.2,13.52,O,18,N4335,.2,26,N
+O2GF,33,.6,7.81,O,22,N4242,.3,29,Y,05-Jun-2025,VWL
+C3HM,31,4.3,10.7,O,44,N4433,.3,49,N
+T3BM,38,9.5,18.29,R,0,N4443,2,41,N
+S3BM,36,5.8,15.42,O,25,Y4244,3,19,N
+S2BF,30,5.9,9.17,H,24,N2445,.1,24,N
+C3PM,27,4,13.08,O,2,Y5543,.7,42,N
+M2GF,31,1.6,7.06,H,59,N4423,.9,26,N
+C1BF,26,6,3.42,O,31,Y4553,3.5,38,Y,05-Jun-2025,VWL
+S4GF,38,3,20.6,O,117,Y5532,3,6,Y,01-Mar-2026,VBP
+T1GF,33,5.2,5.3,O,29,Y4523,1.4,25,Y,21-Sep-2025,VHS
+T1PM,26,1.8,4.96,O,68,N4443,1.5,59,N
+F2GM,30,1.8,8.55,O,30,N4543,.8,33,N
+T2NM,30,.9,9.12,O,21,Y3322,.2,28,Y,21-Feb-2026,VMR
+S3NM,41,4.1,11.94,H,21,N2333,1.4,26,N
+F2NF,34,.5,9.7,O,51,N3444,.2,0,N
+S1HF,31,5.2,4.05,H,42,N5343,.6,58,N
+T1BM,29,4.8,3.97,H,19,Y1443,.9,36,N
+T1GF,21,1,4.3,O,12,Y1553,.2,35,Y,12-Nov-2025,VMR
+M1HM,24,2.9,3.23,O,10,N3324,2.8,52,N
+T1GF,26,6,5.58,O,21,N3452,5.8,63,N
+S3PM,33,3.4,13.31,O,27,N3445,.3,8,Y,02-May-2025,VHS
+O4HM,44,3.1,21.42,R,0,N4523,.4,45,N
+M1PM,28,.5,4.42,H,34,Y3444,.4,8,Y,07-Aug-2025,VMR
+F3NM,41,1.2,16.52,O,13,Y1253,.6,5,Y,05-Oct-2025,VBP
+O2BF,28,1,8.91,H,23,N3455,.7,38,N
+O4HM,45,4.5,27.34,O,15,Y2134,.4,25,Y,08-Nov-2025,VMR
+S2NM,35,1.9,8.16,R,0,N3334,.5,27,N
+T1GF,30,1.7,4.8,H,15,N3234,1.3,31,N
+C3HM,33,1.9,11.68,O,29,N4254,1.3,37,N
+O4HM,41,1.5,20.75,O,17,Y2341,1.3,29,Y,23-Jul-2025,VRL
+T1PF,21,1,6.14,O,65,N3532,.7,33,N
+T2GM,36,6.9,8.82,H,26,N4333,2.2,22,N
+S3NF,41,7.1,19.21,O,33,N2344,3.6,12,N
+T2PM,28,3.9,9.88,R,0,N2433,1,51,N
+C3NF,37,7.8,12.35,O,33,N4433,6.3,34,N
+M3GF,32,2.9,11.87,O,15,N3442,.8,23,N
+M4NF,43,2,29.61,O,60,N2244,1.8,28,Y,30-May-2025,VCG
+S2BF,31,8.1,7.85,H,37,Y3135,5.4,11,Y,21-Jul-2025,IPR
+T2HM,34,3.8,8.01,O,30,N5353,1.9,34,Y,02-May-2025,VWL
+C1HM,30,7.2,4.29,O,35,Y4315,.6,8,N
+S2GM,26,2.1,6.35,H,21,N3353,.9,46,N
+H1NM,26,1.8,3.65,H,47,Y5313,.3,58,N
+T4PM,40,1.9,26.5,H,15,N3322,0,39,N
+S4HF,37,.8,24.34,O,28,N5335,.6,26,N
+T2NF,34,14,9.99,H,64,N3423,10,35,N
+C2GM,32,5.1,5.98,O,21,N2433,3.3,44,Y,06-Jun-2025,VCG
+S1NM,24,4,5.55,O,41,Y3222,1.4,51,N
+T2BM,31,3.8,9.77,H,27,N3533,3.5,29,N
+M3BF,26,5.3,14.17,H,53,N1432,1.4,33,N
+F3BM,29,3.2,16.61,H,37,Y1433,2.8,28,Y,21-Dec-2025,VWL
+C2PM,31,2.2,5.91,O,19,N4423,.9,49,N
+S2NF,29,4.1,6.35,O,56,N4334,2.4,31,N
+F1NM,23,1.2,4.15,O,58,N4244,.8,52,N
+O3BM,40,4,13.15,O,39,N5453,.2,34,N
+T4GM,36,1.5,29.29,R,0,N2444,.8,44,N
+O2BM,25,3.2,9.29,H,52,Y5314,2,31,Y,07-Sep-2025,VRL
+S1HM,21,1,3.47,R,0,N3344,.8,20,Y,03-Oct-2025,IPR
+H2NF,28,2.8,9.43,H,25,N1443,.1,62,N
+M2GM,28,1.2,7.35,H,50,N4333,1.1,22,N
+H1BM,24,1.8,4.55,R,0,N4451,.5,39,N
+T2GF,31,.8,8.23,H,30,N3224,.6,28,N
+H1PM,26,1.9,3.62,R,0,N3443,1.2,56,N
+F1BF,34,1.4,5.1,O,28,N3214,.3,40,N
+O4GF,39,2.9,24.63,H,22,N5443,0,19,N
+O1PF,26,5.3,3.73,H,28,N5254,3.9,35,N
+F2GM,28,4.3,7.4,H,58,N3533,.7,31,N
+C3NM,37,11,12.22,H,40,N4355,2.3,19,N
+T3HM,34,2.8,17.85,H,48,N3334,1.4,51,N
+T4PM,43,2.2,28.77,R,0,N2434,1.9,21,N
+T2HF,32,4.6,9.95,H,45,Y4333,3.5,30,N
+S4PM,37,5,24.01,O,16,Y3525,4,38,Y,29-Sep-2025,VWL
+C2BF,34,5.4,6.35,O,39,N1333,1.8,44,N
+T1NF,25,2.4,4.38,O,25,N4243,1.2,34,Y,16-Oct-2025,VBP
+C3HM,39,6.3,12.91,H,12,N2333,3.5,28,Y,11-Feb-2026,VWL
+T1PM,24,.6,4.59,O,55,N2242,.3,64,N
+M3BM,42,6.2,13.15,H,7,Y4344,5.4,23,Y,11-Nov-2025,IPR
+S1BF,23,.9,5.14,O,40,N2331,.9,27,N
+F1GM,28,.6,4.35,H,6,Y4335,.4,42,Y,19-Nov-2025,VWL
+S3GF,34,.9,16.71,O,19,N2433,.8,43,N
+H2BM,33,1.7,9.33,O,8,N3434,.1,19,Y,02-Jun-2025,VWL
+T3NM,36,5.7,15.84,O,17,N5243,1.8,12,N
+M2BM,34,9,8.95,O,32,N5324,6.3,27,Y,09-Feb-2026,VRL
+M1BM,25,2.7,5.52,O,16,Y2352,1.4,52,N
+M1NF,23,3,4.29,O,54,N4552,1,42,N
+M1NM,31,1.9,4.63,O,50,N3553,.4,40,N
+O1NM,27,4.2,4.2,H,64,Y3334,.3,44,N
+S3NM,35,.9,11.45,O,10,Y2544,.5,46,N
+C3NM,37,4.5,11.14,O,36,N2535,.8,41,N
+T1GM,23,3,4.94,O,35,N3442,1.2,20,N
+T2PF,33,2.4,11.76,O,28,N2344,.5,36,Y,09-Oct-2025,VBP
+S2NM,31,2.3,7.26,O,39,N3444,1.9,38,N
+H4HM,40,3.2,22.93,H,51,N4334,2.3,24,N
+T2GF,31,1.2,9.12,O,4,N3343,.5,29,N
+H1GF,36,3.6,3.58,O,9,Y5133,1.1,41,Y,12-Feb-2026,VWL
+O2BF,37,1.5,6.76,H,74,N3253,.2,33,Y,06-Mar-2026,VRL
+C3NF,36,1.4,14.63,O,28,N4422,1.2,32,N
+T1NF,26,2.5,4.42,O,44,N3444,1.5,42,N
+C1BF,31,4.9,2.87,H,94,Y1243,.8,22,Y,27-Feb-2026,VBP
+C1PF,24,.9,3.17,O,8,Y1453,.9,30,Y,26-Jul-2025,VCG
+C3PM,29,2.5,12.05,H,38,N4345,1.6,13,N
+S2BM,28,1.4,7.01,O,74,N2442,.3,36,N
+S1NF,23,3,4.48,O,52,N3335,1,20,N
+T2NM,31,3.3,8.4,O,26,N2513,.8,39,Y,02-Aug-2025,VMR
+F4BF,43,3.7,25.21,H,20,N1323,3.2,32,N
+O2HM,33,4.1,8.84,O,64,N4334,.8,39,Y,11-Mar-2026,VCG
+F4NM,30,4.5,23.02,O,67,N4353,2.8,32,N
+O1GM,29,1.4,5.26,H,32,N1245,.9,10,Y,26-Oct-2025,VMR
+C2GM,29,1.3,7.4,H,22,N4524,1.2,23,Y,25-Dec-2025,VHS
+T2BM,34,5.4,10.35,H,83,N5353,3.8,37,N
+T2NM,31,4.2,9.54,O,37,N5533,3.2,49,N
+C3PM,38,1.2,12.49,O,45,N3412,1,10,Y,30-Jun-2025,VMR
+O1NM,21,1,5.14,O,45,N5522,.5,17,N
+F2NM,31,2.3,10.26,O,26,N3344,.2,23,N
+C3BM,38,2.1,12.18,H,11,Y4532,1.3,39,N
+T1BM,25,4.3,4.73,H,12,N2423,.4,27,N
+O2NM,35,5,8.35,R,0,N5431,1.7,26,N
+T3GM,34,7.1,20.32,H,108,N4313,4.1,42,N
+H3BM,38,2.1,11.1,R,0,N3525,1.6,35,N
+S4PF,38,2.2,20.51,O,88,N2443,1.7,40,Y,04-Oct-2025,VMR
+O2NM,35,1.9,5.95,H,51,Y5244,.1,34,N
+O2NF,29,3.9,8.75,O,36,N4244,3.1,19,N
+S1BM,27,4,4.24,O,79,N3445,2.8,43,N
+F1PF,33,4.5,4.43,H,80,N3434,2.7,42,N
+T4NF,35,3.3,27.57,R,0,N4243,3,10,N
+T1BF,26,.7,4.47,O,16,N2325,.4,33,Y,16-May-2025,VBP
+O4BF,39,3.6,18.73,H,40,N5542,1.5,27,N
+T1BM,22,2,4.9,O,66,Y1442,1.2,42,N
+T1NM,22,2,5.26,O,61,N1133,1.4,52,N
+O3HF,37,1.1,16.22,O,17,N2333,.4,46,Y,05-Apr-2025,VMR
+F3GM,32,5.2,18.85,O,13,N4233,4.6,7,N
+C1GM,24,.6,3.03,H,19,N5445,.4,30,N
+O4PM,42,2.7,20.69,H,50,N2443,2.6,37,N
+M1NF,27,7,4.38,O,42,N1233,3.4,18,N
+O2NF,31,8.6,6.42,O,61,N3445,5.7,14,N
+T2GF,26,6,8.65,H,13,N3522,3.5,18,Y,05-Dec-2025,VMR
+T1PM,30,4.4,5.08,O,120,N3325,1.5,64,N
+C1GM,30,1.1,2.83,H,18,N2134,.5,17,Y,11-Aug-2025,VBP
+O2BM,35,8.3,7.85,H,29,N1433,1,26,N
+O1BF,30,8,4.52,H,17,Y3544,3.2,39,N
+C2NM,32,7.6,7.23,H,51,Y4325,3,34,Y,17-Apr-2025,VWL
+O1NF,25,5,5.49,H,26,N3442,4.8,26,N
+T1BF,23,3,6.53,H,30,N2434,.1,35,N
+S3NM,32,10.8,15.31,R,0,Y3444,6.1,10,N
+S1HM,23,3,5.01,H,15,N3423,.7,48,N
+T4PF,39,5,28.84,O,34,N5442,.4,42,N
+C2NF,31,1.1,5.75,H,14,N4413,.8,55,N
+C2PF,30,1.5,8.68,O,52,N3252,.7,35,N
+F1BM,22,2,3.98,H,17,Y4444,.4,16,N
+S1BF,25,.8,5.71,O,32,N2344,.5,30,N
+S2PM,39,2.8,7.44,R,0,Y5313,2.3,30,N
+S2NF,32,2.6,7.68,O,39,N4342,1.1,40,N
+M2BF,25,3.4,7.3,H,62,N3234,1.1,21,N
+O1BF,27,.4,4.38,H,37,Y4235,0,30,Y,17-Oct-2025,IPR
+H1HF,26,4.1,5.23,O,58,N4253,1.4,33,N
+F2NF,25,1.1,6.8,O,32,N1224,.8,22,Y,31-May-2025,VWL
+C2PM,35,1.9,6.27,O,95,Y1544,1.2,26,Y,08-Nov-2025,VWL
+T2HF,29,5.4,6.99,O,14,N5344,4,19,Y,26-Jul-2025,IPR
+S1GF,31,6.5,4.06,R,0,N4144,2.6,42,N
+O4PM,44,1.5,29.67,O,45,Y3354,.1,33,N
+C2GM,31,5.7,6.52,H,35,N2333,5.5,32,N
+F2GM,39,2,7.13,H,18,N3443,1.3,24,N
+O3HF,36,1.7,17.31,H,15,Y2513,1.3,24,N
+O2BF,29,1.3,7.03,H,32,N1443,.9,37,N
+M2GM,31,2.7,8.3,H,43,N5323,1.9,43,Y,01-Jun-2025,VBP
+S1GF,23,1,4.39,H,35,N2333,.8,36,N
+O1PF,27,4.3,3.81,O,46,N1243,3.3,47,N
+S1GF,27,2.8,4.33,H,23,N3443,.8,28,N
+T2BM,37,5.7,10.5,H,46,N5434,.9,41,Y,23-May-2025,VBP
+T2NM,31,2.5,10.15,O,14,N2532,.6,27,N
+H1PF,31,3.3,4.3,H,22,Y5342,.8,14,Y,10-Oct-2025,VMR
+S3HM,41,2,15.12,H,92,Y4233,1.3,26,Y,13-Oct-2025,VWL
+C3HM,41,4.8,12.08,R,0,N4324,2,72,N
+S1BM,28,1.4,4.55,H,50,Y4534,.6,11,Y,27-Aug-2025,VRL
+F2GM,31,1.4,8.5,H,25,N4453,1.3,12,N
+O1GM,21,1,4.51,H,60,N2553,.1,42,N
+T4PF,42,3.7,29.13,O,75,N4342,2.4,45,N
+T1NM,25,5,5.51,H,42,N2343,4.5,29,N
+O1BF,25,.7,4.94,O,8,N4344,.3,21,N
+T2NM,29,2.2,7.58,O,25,N4553,1.9,46,N
+H4PF,35,6.5,32.64,R,0,N5234,3.2,30,N
+F2HF,28,2,8.16,O,40,Y1453,1.7,42,N
+S2HM,28,1.9,7.24,O,18,N3432,.1,49,N
+T4PM,42,5.8,28.39,R,0,Y1253,1.3,32,N
+S3HM,35,10.4,11.46,H,27,Y1324,8.3,36,Y,07-Mar-2026,VMR
+C1GM,33,3.6,2.66,O,60,N2134,.5,41,N
+C2NM,37,4,6.77,R,0,N3352,1.6,48,N
+T1NM,26,.7,4.2,H,32,N2432,.2,28,Y,21-Dec-2025,IPR
+S2GM,28,4.5,7.99,O,52,Y3424,4.3,22,N
+O2NM,31,6.9,8.3,H,17,N3233,6,22,N
+C1NM,25,3.1,3.8,R,0,N3435,2.3,35,Y,16-Jan-2026,VRL
+T1NM,26,3.6,6.24,O,29,N3434,2.6,23,N
+S1GF,28,2.9,4.16,O,68,N5442,2.2,38,Y,02-Jan-2026,IPR
+C1HM,27,.9,2.81,O,49,Y3223,.9,11,Y,10-Oct-2025,VHS
+F1NM,35,3.7,3.56,H,32,Y4235,1.8,23,N
+C2HF,30,1.7,6.64,H,49,N3525,1.6,29,N
+T4GM,37,5.6,24.38,H,58,N5454,1.6,22,N
+S1GM,21,1,4.87,H,14,Y3434,.4,13,N
+S1NF,27,1.9,3.66,O,36,N4322,1.3,14,Y,13-Mar-2026,VMR
+T2HM,34,4.6,9.3,H,27,N4333,3.7,22,N
+T3GF,35,5.8,14.22,O,32,N1314,3.5,19,Y,29-Dec-2025,IPR
+M1BM,30,.4,4.5,H,21,Y2233,.3,35,N
+C3HM,33,3.2,12.88,H,32,N5344,3.1,44,N
+M2GM,35,9.6,8.37,H,41,Y3254,.2,43,N
+C1PF,28,.8,4.18,O,17,N3235,0,18,N
+S3HF,32,5.3,18.38,O,64,N4444,.8,45,N
+O2PF,31,.5,7.7,H,29,Y3344,.1,12,N
+O3NM,32,3.7,13.19,H,64,Y5353,2.8,40,N
+C1NF,31,1.4,3.05,R,0,N3353,.8,28,N
+C2NF,30,1.4,6.06,O,57,N4443,1.1,27,N
+C2GM,30,6.3,6.49,O,43,Y5542,5.6,30,N
+F2GF,26,1.1,9.24,O,39,Y5353,0,22,N
+O3BM,42,2.7,17.19,H,14,N3353,2.3,42,N
+S2BF,35,2.2,7.02,O,7,N4442,1.4,31,N
+T1PF,27,5.3,4.18,O,21,N3331,3.7,46,N
+S2PF,27,1.1,9.2,O,27,N4334,0,19,N
+O3GF,40,.9,12.71,O,64,Y4354,.3,39,N
+C1GM,21,1,3.29,H,44,Y1244,.7,27,Y,16-Jun-2025,VBP
+F1BM,28,1,4.63,R,0,N3222,.9,56,Y,12-Apr-2025,VWL
+O1PM,29,2.2,4.21,H,30,N2424,1.8,43,N
+T3NM,37,6.6,19.73,H,22,N3345,1.8,32,N
+H2PM,29,2.8,6.93,H,10,N3334,1.2,57,N
+T4BF,38,2.2,25.6,H,13,N3444,1,10,N
+H1PM,28,1.5,4.37,O,44,N4233,.5,17,N
+S2NF,39,4.5,7.71,H,32,N3135,1.3,18,Y,15-Jul-2025,VWL
+H4NF,37,3.7,29.33,O,38,N3322,2.8,37,N
+S1BM,23,.6,3.59,O,19,N3354,.4,31,N
+T3NM,38,6.5,17.88,H,34,N3453,6.2,36,N
+C2HM,36,2.9,5.99,H,22,N4323,2.3,34,Y,06-Nov-2025,VHS
+H2GF,32,4.8,7.25,H,49,N1233,3.5,42,Y,14-Jun-2025,VCG
+T2BM,27,2.7,11.19,O,31,Y3433,.1,21,N
+O2GM,34,1.6,6.32,H,28,N4424,.2,44,N
+O3BM,31,.2,18.42,O,47,N3444,.1,39,Y,28-Jun-2025,VCG
+S1GF,25,5,5.87,O,45,N3244,1.7,20,N
+S2BM,34,7.2,9.12,R,0,N1333,.3,42,N
+T3BM,37,2.4,18.02,H,46,N5233,2.2,27,N
+F1NM,25,1.5,5.14,O,23,N3443,1.1,48,N
+S1HF,33,1.4,3.39,R,0,N1435,1.2,13,Y,17-Aug-2025,VBP
+T3NM,32,3.1,17.18,O,8,Y2233,1.9,21,N
+T3NM,36,15.8,16.04,O,36,N3344,3.7,36,N
+O1NM,26,4.2,3.9,R,0,N2143,3.6,20,Y,23-Dec-2025,VWL
+T4BM,37,1,34.85,R,0,N3344,0,25,N
+C2NM,34,3.5,6.55,O,44,N3443,2.8,58,N
+S1HM,30,5.7,5.5,R,0,Y2534,1.3,22,Y,29-Jun-2025,VRL
+S2NM,31,.6,7.11,O,80,N3213,.3,37,N
+O1NF,22,.8,4.01,O,54,Y1443,.5,30,N
+O1BM,27,5.8,3.82,R,0,N1333,1.5,37,N
+H1GM,30,8.7,4.6,H,44,N5453,7.9,40,N
+T2NM,26,2.8,9.46,O,25,N4234,.1,14,N
+C1HM,25,5,4.28,R,0,Y5423,2.9,46,N
+T1NM,27,4.5,4.17,R,0,N4454,1.3,28,N
+O2NF,36,2.5,6.9,R,0,N5524,1.1,49,N
+O1BM,25,.5,4.2,H,46,Y3433,.3,20,N
+O1BF,33,5,4.64,H,43,Y4342,1.1,21,N
+S3GM,35,6.3,16.84,O,61,N4124,3.3,22,Y,27-Oct-2025,VWL
+T4NM,38,2.3,26.56,H,12,N3451,1,15,N
+T1PF,31,6,5.62,O,31,N3432,.3,26,N
+M4BF,40,1.1,23.99,H,57,Y4533,.1,48,N
+O2NM,36,.7,6.79,O,51,Y4343,.2,30,Y,08-Oct-2025,VRL
+M1NF,26,4,4.5,R,0,N4233,2.6,24,N
+M2HM,31,.5,7.24,O,38,N3134,.1,17,N
+C2BM,30,1.4,6.84,O,54,Y2453,.5,28,Y,14-Mar-2026,VWL
+C4NM,35,3.9,21.4,O,35,Y5454,2.6,10,N
+C2BM,32,2.3,8.05,H,34,N4233,1.3,3,N
+O1GF,29,9,5.12,H,31,Y5243,8.8,21,N
+C3HF,27,2.3,13.97,H,33,Y4454,2.3,33,N
+S1NF,31,10.2,4.31,O,40,Y4434,4.9,50,N
+F1BF,29,2.7,3.42,H,35,N4353,2.7,43,N
+T1NM,34,1.5,5.22,O,36,Y2254,.4,20,Y,07-Aug-2025,VMR
+O1BF,24,1.3,4.37,H,13,N4443,.6,30,N
+S3GM,36,9.6,13.31,H,34,Y4543,7.8,54,Y,05-Mar-2026,VMR
+C2HF,28,3.2,5.88,O,64,Y4344,.1,34,Y,19-Jul-2025,VWL
+S1NM,21,1,4.78,O,43,Y3533,.5,38,N
+H1HF,25,2,4.09,O,26,N4324,.3,39,N
+O2NF,34,6.1,6.82,O,9,N3223,4.4,34,N
+S3NM,36,2.6,16.59,O,53,N3342,.6,15,N
+O1HF,27,2.8,5.34,O,31,N5345,.2,30,N
+C3BM,34,1,11.46,H,23,N2343,.8,48,N
+O3NF,37,.8,11.7,H,67,Y3153,.2,11,Y,29-Sep-2025,VBP
+T2GF,32,4.9,9.18,O,53,N4325,2.4,17,N
+C3NM,35,4.8,9.34,O,24,N4343,1.8,27,Y,20-Nov-2025,VBP
+C2NM,28,2.8,8.41,O,46,Y4453,2.7,40,N
+O3BF,38,2.9,14.77,O,4,N1334,2,53,N
+T1GM,25,5,4.43,O,54,N4244,3.5,50,N
+O2GF,23,2.4,5.51,R,0,N4333,1.9,41,N
+S2GM,36,.6,8.35,O,33,Y4243,.5,40,Y,18-Jun-2025,VMR
+S2NF,36,3.6,7.39,R,0,N3451,2.4,50,N
+T4NF,44,4.5,22.31,H,32,N2313,.6,36,N
+O1PM,23,3,5.05,H,15,Y3322,.8,50,N
+T1NM,33,7,6.57,O,24,N3444,.8,27,N
+O2GF,35,.7,7.86,O,29,N4344,.1,12,N
+M2BM,32,2.4,8.23,O,41,N3533,1.9,31,N
+T2NM,29,5.5,8.81,H,53,N3233,0,24,N
+S2NM,31,11,7.02,O,65,Y2333,5.7,8,Y,25-Jan-2026,VWL
+T1BF,21,1,5.92,O,20,N4143,.9,68,N
+F2BM,23,3,9.44,H,58,N3333,1.6,6,N
+C3PM,35,3,10.28,O,38,N3314,2.4,21,Y,19-Mar-2026,VBP
+S2NM,28,2.6,6.73,O,17,Y4432,1.3,39,N
+H3BM,31,8.6,10.56,O,20,Y5333,2.4,68,Y,19-Jul-2025,VBP
+F1HF,26,5.2,3.99,O,14,N5444,4.7,25,N
+H1NM,34,1.1,3.36,O,17,N2113,.7,31,Y,24-Jan-2026,VMR
+F2NM,29,1.3,8.67,O,57,N3343,.5,23,N
+T1PF,30,.9,4.32,R,0,N5443,.7,61,N
+C1HM,30,5.5,3.45,R,0,N2433,.6,34,N
+O2PF,34,3.4,8.34,O,8,N3344,.2,37,N
+S2BF,27,1.5,8.7,O,9,Y4242,1.2,8,Y,04-Dec-2025,IPR
+S1PF,26,1.2,4.39,O,22,N5524,.2,52,Y,15-Nov-2025,VWL
+T1GM,26,6,5.62,H,46,N5333,4.5,36,N
+S2GM,32,2.4,7.06,H,39,N3343,0,32,N
+O2BM,30,1.9,7.6,H,48,Y4434,1.8,41,N
+M3NF,39,3.4,14.57,H,12,N4243,3.3,51,N
+C1BM,25,4,2.49,O,47,N4433,.5,38,N
+T1BM,23,2.2,5.27,O,38,N3253,1.7,34,N
+C2BF,33,1.7,6.98,O,36,N3533,1.7,49,N
+C1BM,27,7,4.53,R,0,Y2443,2.3,24,Y,10-May-2025,VMR
+S3NF,33,1.1,13.54,H,22,N5334,.4,36,Y,30-Jan-2026,VWL
+T2PF,41,3.4,8.8,O,23,Y3343,2,25,N
+S1PM,26,2.8,4.81,O,34,N3443,2,31,N
+T2BF,28,2.1,9.58,O,18,N4445,1.2,30,N
+F4PM,38,2.7,25.39,O,33,N4353,.4,33,N
+O3NM,26,1.5,13.49,R,0,N2344,1.1,38,N
+C3HF,25,2.1,13.12,H,51,N3225,.2,36,N
+T1BM,26,.8,5.16,H,32,N2343,.7,41,Y,12-Aug-2025,VMR
+F3BM,32,1.1,13.42,O,49,N5224,.7,29,Y,13-Feb-2026,VWL
+S3HF,41,10.7,20.05,R,0,Y3345,1.4,33,N
+C1GF,28,1.9,3.95,H,62,N4443,1.8,38,N
+M1BF,27,5.5,4.29,R,0,N4324,2.3,56,N
+O1BF,28,3.4,3.58,R,0,N3443,1,18,N
+O1BM,32,6.7,4.9,O,23,Y5533,3.7,28,Y,01-Jun-2025,VCG
+M3BF,38,6.3,11.98,H,14,N5533,5.2,31,N
+S1BM,27,4.5,4.99,H,71,N2343,.5,28,N
+S2BF,32,1.9,7.33,H,41,Y2324,.4,26,N
+H1GF,29,3.3,4.32,H,78,N4342,3.1,8,N
+C2GF,32,8.3,6.08,O,17,N4214,1.9,34,N
+S2PF,32,7.4,7.16,H,58,N2313,2.8,51,N
+S2GM,28,1.6,9.32,O,40,Y3235,.7,18,Y,01-Mar-2026,VHS
+O3NM,35,8,12.95,O,54,N4315,2.3,27,N
+M2BF,33,1.6,6.75,H,72,N3423,.6,46,N
+O1GF,24,2.6,3.83,H,36,N4424,.1,19,N
+O2BM,31,7.2,7.6,H,49,N1333,4.4,40,N
+C1GM,25,1,4.21,O,63,N4224,0,63,Y,07-Mar-2026,VMR
+O1PM,30,2.6,4.64,O,20,N3344,2,37,N
+T3NM,37,6,17.38,O,36,N5544,6,16,N
+T1NF,23,3,8.01,O,46,N2241,1.7,1,N
+C2BM,33,4.8,5.65,O,26,N4343,1.3,25,N
+S2HM,31,4.4,8.07,H,120,N2113,2.7,57,N
+O1GF,26,.6,4.05,O,54,N3343,.1,24,N
+T3HF,32,2.7,18.48,O,24,N1212,1.3,32,Y,05-Jul-2025,VMR
+T3NF,31,5.4,19.85,H,28,Y3313,2.3,39,Y,08-Jun-2025,VMR
+C1GM,29,9,2.63,H,65,N3353,8.8,21,N
+T3GM,42,1.8,15.86,H,21,N3534,1.5,25,N
+T1NM,26,1.6,3.52,H,49,Y4143,.1,48,Y,16-Dec-2025,VMR
+H1NF,28,4.1,4.25,O,47,N2352,4,59,N
+S2NM,28,2.7,7.05,O,14,Y4343,.1,27,Y,09-Aug-2025,VWL
+T1NF,26,1.3,5.37,H,34,N5424,.4,38,N
+O2PF,27,2,6.77,H,9,N3444,.2,47,Y,28-Dec-2025,VBP
+O2HM,34,3.6,6.41,O,7,N4444,1.7,53,Y,05-Jun-2025,VWL
+S1NF,31,1.9,3.21,O,35,Y4554,.6,9,N
+S3HF,39,2.3,13.21,O,54,N2341,1.2,38,N
+O1NM,21,1,3.98,H,18,N4423,.5,25,Y,05-Jun-2025,VBP
+T1NF,24,2.4,6.22,H,22,N4333,.3,27,Y,05-Nov-2025,VCG
+M1PM,21,1,3.64,O,50,Y3444,.6,26,N
+H1PM,23,1.7,3.99,H,58,N3424,.7,24,N
+C3NF,32,4.1,10.91,O,104,N4352,2.8,35,N
+M2GF,30,2.2,7.96,H,40,Y4343,.9,11,N
+O1GM,32,2.1,3.67,O,65,N3234,.9,41,Y,27-Nov-2025,VBP
+S3GM,39,5.7,14.45,O,60,N3352,1,18,N
+H1NF,29,5.6,3.42,R,0,N2332,.8,52,N
+O3BM,36,10.6,17.22,H,23,N4413,.7,45,N
+F3PM,38,4.4,16.09,O,17,Y4243,3.7,31,N
+T1GM,27,6.4,4.06,H,14,N4352,3.7,46,N
+O3GF,36,1.8,12.57,H,19,N5142,.5,30,N
+C1GM,23,2,4.04,H,21,N3453,1.6,33,N
+T2HM,32,2,11.24,R,0,Y4443,1.3,4,N
+M3NF,36,2.7,17.19,O,10,N2421,1.8,29,N
+O1BM,24,1.5,4.7,O,21,Y3253,1.2,21,N
+M2HF,33,8.1,6.31,O,42,N3524,5.1,53,Y,26-Jan-2026,VCG
+S1PM,33,3.1,5.93,H,24,N3351,1.3,50,N
+T1NM,27,.7,5.54,H,28,Y3443,.3,26,N
+T1GF,27,2.3,4.59,H,6,N3254,2,44,N
+S2BM,33,4.3,6.32,O,8,N5423,2.5,12,N
+H3NM,42,9.3,14.24,O,27,N3344,4,72,N
+C1HM,28,2.4,3.55,H,65,N3242,1.9,28,N
+S1HM,30,10,4.94,O,41,N2413,6.7,42,Y,17-Dec-2025,VMR
+O2PM,24,4,8.49,H,35,N3224,2.1,34,N
+F4NF,40,.8,23.6,O,48,N5433,0,35,N
+S1BF,23,1.6,5.01,H,35,N4254,.6,21,N
+S3NM,38,1.7,17.7,H,42,Y4453,1.6,33,N
+O4GM,44,3.4,29.34,O,25,N4435,.3,10,N
+T2BF,32,.6,11.01,H,10,N3353,.4,24,N
+F4GF,44,1.5,23.65,O,20,Y3334,.3,48,N
+F2GF,28,1.2,9,R,0,N4333,.1,13,N
+S2BF,33,1.4,7.76,H,15,Y4444,1,13,Y,19-May-2025,VMR
+O3PF,33,7.7,11.85,O,10,N4434,4.5,14,N
+M4PM,42,2.8,21.19,O,42,N1424,.6,23,N
+C1NM,29,.4,4.18,H,64,Y2523,.2,40,Y,28-Sep-2025,IPR
+S1GF,21,.7,4.99,R,0,N3123,.5,40,N
+O1HM,25,.5,4.69,R,0,N3233,.1,27,N
+C3BF,32,4.6,12.03,H,45,N5433,1,0,N
+T3BM,35,7.5,14.75,H,62,N3523,1.1,29,N
+O2HF,30,5,8.68,O,67,N3344,.1,43,N
+O1HF,24,4,3.87,H,39,N5433,3.2,30,N
+O3PM,31,3.2,8.82,O,112,Y4215,1.7,47,Y,18-Jul-2025,IPR
+S2BM,32,9.3,7.33,H,90,N1533,3.3,14,N
+T2NM,32,.9,11.87,H,12,N1355,.2,29,N
+S1GM,27,7,3.7,O,23,N2333,4.1,7,Y,03-Jul-2025,VMR
+T2GM,32,2.5,8.31,H,12,N4444,1.5,31,N
+O2NF,32,2.8,8.21,O,57,N5244,1.4,50,N
+T1NM,31,2.9,4.31,H,27,Y3434,2.5,37,N
+O2GM,30,2.9,6.43,H,49,Y4454,.1,38,N
+S4GF,42,5.4,24.8,H,65,N2544,.3,33,Y,06-Dec-2025,IPR
+S2BM,31,3.9,6.47,R,0,Y5253,.5,16,Y,10-Sep-2025,IPR
+S2NF,33,5.1,6.42,O,35,Y3424,4.9,24,Y,06-Mar-2026,VBP
+S3NM,35,3.1,14.32,O,58,Y2414,2.9,26,N
+T1NF,29,3.8,5.84,H,61,N4443,2.8,29,N
+O2GM,33,2,10.07,H,19,Y2153,.2,51,N
+H1GM,21,1,5.13,H,36,N4355,.7,29,N
+M2GF,36,4.5,6.86,O,3,N3315,2,45,N
+F4NM,39,3,26.6,H,24,N2523,.7,21,Y,21-Nov-2025,IPR
+O2HM,24,.9,5.1,O,12,N4133,.2,57,N
+S2HM,29,.9,6.77,O,31,N2412,.4,14,Y,19-Dec-2025,VWL
+O4BM,41,3.6,26.99,O,26,Y2333,1.7,26,N
+T1GM,25,3.5,6.47,R,0,N3354,.2,40,N
+T1BM,28,1.2,5.13,O,29,N2414,.7,9,N
+C2GF,31,2.9,5.55,O,26,N5535,1.1,19,N
+H2NM,31,5.2,7.36,O,21,N2435,1.1,52,Y,19-May-2025,VMR
+S2PF,29,3.4,7.18,H,37,N3334,1.8,28,Y,13-Aug-2025,VMR
+T1NM,30,2.5,5.39,O,21,N4113,.6,67,N
+O2HM,24,1.9,10.4,O,34,Y4242,1.9,17,N
+T1PM,28,3.8,4.9,O,34,N2435,1.3,5,N
+M2NF,26,5.7,11.12,H,17,Y2344,2.3,24,N
+F3NM,32,2.9,15.42,H,44,Y4325,1.1,12,N
+S3NM,38,7.4,16.57,H,42,N5253,3.9,33,N
+S2PM,31,5.8,6.85,O,37,Y3443,3.3,45,N
+O1PM,31,.9,7.02,H,23,N3233,0,38,N
+S3NF,37,4.9,14.05,H,25,Y3413,.5,64,N
+T2GF,30,6.9,7.84,O,13,N1452,.6,42,N
+S3PM,39,12.1,18.03,H,74,N4543,6.2,31,N
+F3PM,30,4.7,15.79,H,21,Y3333,4.6,27,N
+O1BF,27,4.3,3.78,O,56,N2434,1.1,19,N
+C2NF,34,3.5,4.79,H,36,N3224,2.5,48,N
+C1NF,23,2.8,3.93,O,17,Y4455,.9,25,N`;
+
+function decodeDefaultData() {
+  return RAW_DATA.trim().split('\n').map((line, i) => {
+    const c = line.split(',');
+    const p0 = c[0], p6 = c[6], p11 = c[11] || '';
+    return {
+      Employee_ID: 'EMP' + String(i + 1).padStart(4, '0'),
+      Department: D_MAP[p0[0]],
+      Job_Level: L_MAP[p0[1]],
+      Location: LOC_MAP[p0[2]],
+      Gender: G_MAP[p0[3]],
+      Age: +c[1],
+      Tenure_Years: +c[2],
+      Annual_CTC_Lakh: +c[3],
+      Work_Mode: WM_MAP[c[4]],
+      Commute_Minutes: +c[5],
+      Overtime: YN_MAP[p6[0]],
+      Job_Satisfaction: +p6[1],
+      Work_Life_Balance: +p6[2],
+      Manager_Rating: +p6[3],
+      Performance_Rating: +p6[4],
+      Years_Since_Promotion: +c[7],
+      Training_Hours: +c[8],
+      Attrition: YN_MAP[c[9]],
+      Exit_Date: c[10] || '',
+      Exit_Type: p11 ? ET_MAP[p11[0]] : '',
+      Exit_Reason: p11 ? ER_MAP[p11.slice(1)] : ''
+    };
+  });
+}
+
+let allData = decodeDefaultData();
+let filteredData = [...allData];
+let charts = {};
+
+const els = {
+  fDept: document.getElementById('fDept'),
+  fLevel: document.getElementById('fLevel'),
+  fLoc: document.getElementById('fLoc'),
+  filterCount: document.getElementById('filterCount'),
+  datasetLabel: document.getElementById('datasetLabel'),
+  btnResetData: document.getElementById('btnResetData'),
+  fileInput: document.getElementById('fileInput'),
+  statusBanner: document.getElementById('statusBanner')
+};
+
+const avg = (arr, fn) => arr.length ? arr.reduce((s, x) => s + fn(x), 0) / arr.length : 0;
+const pct = (n, d) => d ? (n / d) * 100 : 0;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function showStatus(msg, type = 'ok') {
+  els.statusBanner.textContent = msg;
+  els.statusBanner.className = 'alert ' + (type === 'err' ? 'err' : 'ok');
+  if (type === 'ok') setTimeout(() => { els.statusBanner.className = 'alert'; }, 4500);
+}
+
+function populateFilters() {
+  const fill = (sel, key, label) => {
+    const vals = [...new Set(allData.map(r => r[key]).filter(Boolean))].sort();
+    sel.innerHTML = `<option value="ALL">All ${label}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  };
+  fill(els.fDept, 'Department', 'Departments');
+  fill(els.fLevel, 'Job_Level', 'Job Levels');
+  fill(els.fLoc, 'Location', 'Locations');
+}
+
+function applyFilters() {
+  const d = els.fDept.value, l = els.fLevel.value, loc = els.fLoc.value;
+  filteredData = allData.filter(r =>
+    (d === 'ALL' || r.Department === d) &&
+    (l === 'ALL' || r.Job_Level === l) &&
+    (loc === 'ALL' || r.Location === loc)
+  );
+  els.filterCount.textContent = `Showing ${filteredData.length.toLocaleString()} of ${allData.length.toLocaleString()}`;
+  renderAll();
+}
+
+function renderAll() {
+  const total = filteredData.length;
+  const leavers = filteredData.filter(r => r.Attrition === 'Yes');
+  const active = filteredData.filter(r => r.Attrition === 'No');
+  const vol = leavers.filter(r => r.Exit_Type === 'Voluntary').length;
+  const invol = leavers.filter(r => r.Exit_Type === 'Involuntary').length;
+  const rate = pct(leavers.length, total);
+  const baseRate = pct(allData.filter(r => r.Attrition === 'Yes').length, allData.length);
+  const avgLeaverTenure = avg(leavers, r => r.Tenure_Years);
+  const avgActiveTenure = avg(active, r => r.Tenure_Years);
+
+  document.getElementById('kpiTotal').textContent = total.toLocaleString();
+  document.getElementById('kpiActiveSub').textContent = `${active.length.toLocaleString()} Active employees`;
+  document.getElementById('kpiExits').textContent = leavers.length.toLocaleString();
+  document.getElementById('kpiExitSplit').textContent = `${vol} Voluntary · ${invol} Involuntary`;
+  document.getElementById('kpiRate').textContent = `${rate.toFixed(1)}%`;
+  document.getElementById('kpiRateSub').textContent = `Dataset baseline: ${baseRate.toFixed(1)}%`;
+  document.getElementById('kpiTenure').textContent = leavers.length ? `${avgLeaverTenure.toFixed(2)} yrs` : '—';
+  document.getElementById('kpiTenureSub').textContent = active.length ? `Active avg: ${avgActiveTenure.toFixed(2)} yrs` : 'Active avg: —';
+
+  renderCharts(filteredData, leavers, vol, invol);
+  renderComparison(leavers, active);
+  renderBreakdowns(filteredData, leavers);
+  renderStory(filteredData, leavers, active, rate, baseRate);
+  renderRecommendations(filteredData, leavers, active, rate);
+}
+
+function renderCharts(data, leavers, vol, invol) {
+  const depts = [...new Set(data.map(r => r.Department).filter(Boolean))].sort();
+  const deptStats = depts.map(d => {
+    const sub = data.filter(r => r.Department === d);
+    const ex = sub.filter(r => r.Attrition === 'Yes').length;
+    return { dept: d, total: sub.length, exits: ex, rate: +pct(ex, sub.length).toFixed(1) };
+  }).sort((a, b) => b.rate - a.rate);
+
+  if (charts.dept) charts.dept.destroy();
+  charts.dept = new Chart(document.getElementById('chartDept'), {
+    type: 'bar',
+    data: {
+      labels: deptStats.map(s => s.dept),
+      datasets: [{
+        label: 'Attrition Rate (%)',
+        data: deptStats.map(s => s.rate),
+        backgroundColor: deptStats.map(s => els.fDept.value === s.dept ? '#0f2544' : '#0d9488'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (_, clicked) => {
+        if (!clicked.length) return;
+        const clickedDept = deptStats[clicked[0].index].dept;
+        els.fDept.value = els.fDept.value === clickedDept ? 'ALL' : clickedDept;
+        applyFilters();
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => { const s = deptStats[ctx.dataIndex]; return `${s.rate}% (${s.exits} exits / ${s.total} staff)`; } } }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+    }
+  });
+
+  if (charts.type) charts.type.destroy();
+  const hasExitTypes = vol + invol > 0;
+  charts.type = new Chart(document.getElementById('chartType'), {
+    type: 'doughnut',
+    data: {
+      labels: hasExitTypes ? ['Voluntary', 'Involuntary'] : ['No Exits in Filter'],
+      datasets: [{
+        data: hasExitTypes ? [vol, invol] : [1],
+        backgroundColor: hasExitTypes ? ['#0d9488', '#0f2544'] : ['#e2e8f0'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: {
+          callbacks: {
+            label: ctx => hasExitTypes
+              ? `${ctx.label}: ${ctx.raw} (${pct(ctx.raw, leavers.length).toFixed(1)}%)`
+              : '0 exits in current filter'
+          }
+        }
+      }
+    }
+  });
+
+  const otGroups = ['Yes', 'No'].map(flag => {
+    const sub = data.filter(r => r.Overtime === flag);
+    const ex = sub.filter(r => r.Attrition === 'Yes').length;
+    return { flag: flag === 'Yes' ? 'Overtime: Yes' : 'Overtime: No', total: sub.length, exits: ex, rate: +pct(ex, sub.length).toFixed(1) };
+  });
+
+  if (charts.ot) charts.ot.destroy();
+  charts.ot = new Chart(document.getElementById('chartOT'), {
+    type: 'bar',
+    data: {
+      labels: otGroups.map(g => g.flag),
+      datasets: [{
+        label: 'Attrition Rate (%)',
+        data: otGroups.map(g => g.rate),
+        backgroundColor: ['#0f2544', '#14b8a6'],
+        borderRadius: 6, barPercentage: 0.55
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => { const g = otGroups[ctx.dataIndex]; return `${g.rate}% (${g.exits} exits / ${g.total} staff)`; } } }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+    }
+  });
+}
+
+function renderComparison(leavers, active) {
+  const metrics = [
+    { label: 'Job Satisfaction (1–5)', fn: r => r.Job_Satisfaction, dec: 2, unit: '', lowBad: true },
+    { label: 'Work-Life Balance (1–5)', fn: r => r.Work_Life_Balance, dec: 2, unit: '', lowBad: true },
+    { label: 'Manager Rating (1–5)', fn: r => r.Manager_Rating, dec: 2, unit: '', lowBad: true },
+    { label: 'Performance Rating (1–5)', fn: r => r.Performance_Rating, dec: 2, unit: '', lowBad: true },
+    { label: 'Annual CTC (₹ Lakh)', fn: r => r.Annual_CTC_Lakh, dec: 2, unit: 'L', lowBad: true },
+    { label: 'Tenure (Years)', fn: r => r.Tenure_Years, dec: 2, unit: ' yrs', lowBad: true },
+    { label: 'Years Since Promotion', fn: r => r.Years_Since_Promotion, dec: 2, unit: ' yrs', lowBad: false },
+    { label: 'Commute (Minutes)', fn: r => r.Commute_Minutes, dec: 1, unit: ' min', lowBad: false },
+    { label: 'Training Hours', fn: r => r.Training_Hours, dec: 1, unit: ' hrs', lowBad: true }
+  ];
+  document.getElementById('compTableBody').innerHTML = metrics.map(m => {
+    const lv = leavers.length ? avg(leavers, m.fn) : null;
+    const ac = active.length ? avg(active, m.fn) : null;
+    let diffHtml = '—';
+    if (lv !== null && ac !== null) {
+      const d = lv - ac;
+      const cls = Math.abs(d) < 0.05 ? '' : ((m.lowBad ? d < 0 : d > 0) ? 'diff-neg' : 'diff-pos');
+      diffHtml = `<span class="${cls}">${d >= 0 ? '+' : ''}${d.toFixed(m.dec)}${m.unit}</span>`;
+    }
+    return `<tr>
+      <td>${m.label}</td>
+      <td>${lv !== null ? lv.toFixed(m.dec) + m.unit : '—'}</td>
+      <td>${ac !== null ? ac.toFixed(m.dec) + m.unit : '—'}</td>
+      <td>${diffHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBarGroup(containerId, items, navyMode = false) {
+  const el = document.getElementById(containerId);
+  if (!items.length) { el.innerHTML = '<p class="empty-note">No records in current filter.</p>'; return; }
+  const maxVal = Math.max(...items.map(i => i.pct), 1);
+  el.innerHTML = items.map(i => `
+    <div class="bar-item">
+      <div class="bar-top"><span>${esc(i.label)}</span><span>${esc(i.right)}</span></div>
+      <div class="bar-track"><div class="bar-fill ${navyMode ? 'navy' : ''}" style="width:${Math.min(100, (i.pct / maxVal) * 100)}%"></div></div>
+    </div>`).join('');
+}
+
+function renderBreakdowns(data, leavers) {
+  document.getElementById('exitReasonTotal').textContent = `${leavers.length} exit${leavers.length === 1 ? '' : 's'} analyzed`;
+
+  const reasonCounts = {};
+  leavers.forEach(r => { const k = r.Exit_Reason || 'Unspecified'; reasonCounts[k] = (reasonCounts[k] || 0) + 1; });
+  const reasonItems = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({
+    label: k, right: `${n} (${pct(n, leavers.length).toFixed(1)}%)`, pct: pct(n, leavers.length)
+  }));
+  renderBarGroup('reasonBars', reasonItems);
+
+  const tBands = [
+    { label: '< 1 year', test: r => r.Tenure_Years < 1 },
+    { label: '1–3 years', test: r => r.Tenure_Years >= 1 && r.Tenure_Years < 3 },
+    { label: '3–5 years', test: r => r.Tenure_Years >= 3 && r.Tenure_Years < 5 },
+    { label: '5+ years', test: r => r.Tenure_Years >= 5 }
+  ].map(b => {
+    const sub = data.filter(b.test), ex = sub.filter(r => r.Attrition === 'Yes').length, rt = pct(ex, sub.length);
+    return { label: b.label, right: sub.length ? `${rt.toFixed(1)}% (${ex}/${sub.length})` : '0 staff', pct: rt };
+  });
+  renderBarGroup('tenureBars', tBands, true);
+
+  const pBands = [
+    { label: 'Low (Rating 1–2)', test: r => r.Performance_Rating <= 2 },
+    { label: 'Mid (Rating 3)', test: r => r.Performance_Rating === 3 },
+    { label: 'High (Rating 4–5)', test: r => r.Performance_Rating >= 4 }
+  ].map(b => {
+    const sub = data.filter(b.test), ex = sub.filter(r => r.Attrition === 'Yes').length, rt = pct(ex, sub.length);
+    return { label: b.label, right: sub.length ? `${rt.toFixed(1)}% (${ex}/${sub.length})` : '0 staff', pct: rt };
+  });
+  renderBarGroup('perfBars', pBands);
+
+  const levels = ['L1 Entry', 'L2 Executive', 'L3 Manager', 'L4 Senior Manager'].filter(lv => data.some(r => r.Job_Level === lv));
+  const extraLevels = [...new Set(data.map(r => r.Job_Level).filter(Boolean))].filter(lv => !levels.includes(lv));
+  const levelItems = [...levels, ...extraLevels].map(lv => {
+    const sub = data.filter(r => r.Job_Level === lv), ex = sub.filter(r => r.Attrition === 'Yes').length, rt = pct(ex, sub.length);
+    const ctc = avg(sub, r => r.Annual_CTC_Lakh);
+    return { label: `${lv} (Avg ₹${ctc.toFixed(1)}L)`, right: `${rt.toFixed(1)}% (${ex}/${sub.length})`, pct: rt };
+  });
+  renderBarGroup('levelBars', levelItems, true);
+}
+
+function renderStory(data, leavers, active, rate, baseRate) {
+  const container = document.getElementById('storyContainer');
+  if (!data.length) {
+    container.innerHTML = '<p class="empty-note">No employees match the selected filters. Clear filters to view insights.</p>';
+    return;
+  }
+  const scope = [els.fDept.value, els.fLevel.value, els.fLoc.value].filter(v => v !== 'ALL').join(' · ') || 'All Departments, Levels & Locations';
+
+  // Card 1: Overtime & Work-Life
+  const otYes = data.filter(r => r.Overtime === 'Yes'), otNo = data.filter(r => r.Overtime === 'No');
+  const otYesRate = pct(otYes.filter(r => r.Attrition === 'Yes').length, otYes.length);
+  const otNoRate = pct(otNo.filter(r => r.Attrition === 'Yes').length, otNo.length);
+  const otGap = otYesRate - otNoRate;
+  const wlbLeaver = avg(leavers, r => r.Work_Life_Balance), wlbActive = avg(active, r => r.Work_Life_Balance);
+
+  // Card 2: Segment Hotspots
+  const byDept = [...new Set(data.map(r => r.Department))].map(d => {
+    const sub = data.filter(r => r.Department === d), ex = sub.filter(r => r.Attrition === 'Yes').length;
+    return { name: d, total: sub.length, ex, rate: pct(ex, sub.length) };
+  }).sort((a, b) => b.rate - a.rate);
+  const topDept = byDept[0];
+  const byLoc = [...new Set(data.map(r => r.Location))].map(l => {
+    const sub = data.filter(r => r.Location === l), ex = sub.filter(r => r.Attrition === 'Yes').length;
+    return { name: l, total: sub.length, ex, rate: pct(ex, sub.length) };
+  }).sort((a, b) => b.rate - a.rate);
+  const topLoc = byLoc[0];
+
+  // Card 3: Exit Reasons, Pay & Manager Profile
+  const reasons = {};
+  leavers.forEach(r => { if (r.Exit_Reason) reasons[r.Exit_Reason] = (reasons[r.Exit_Reason] || 0) + 1; });
+  const topReasons = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  const lvSat = avg(leavers, r => r.Job_Satisfaction), acSat = avg(active, r => r.Job_Satisfaction);
+  const lvMgr = avg(leavers, r => r.Manager_Rating), acMgr = avg(active, r => r.Manager_Rating);
+  const lvCtc = avg(leavers, r => r.Annual_CTC_Lakh), acCtc = avg(active, r => r.Annual_CTC_Lakh);
+
+  const cards = [
+    {
+      title: '1. Overtime & Work-Life Patterns',
+      ctx: `Within <strong>${esc(scope)}</strong>, ${otYes.length} of ${data.length} employees (${pct(otYes.length, data.length).toFixed(1)}%) log overtime.`,
+      ins: otYes.length && otNo.length
+        ? `Overtime staff show a <strong>${otYesRate.toFixed(1)}%</strong> attrition rate versus <strong>${otNoRate.toFixed(1)}%</strong> for non-overtime staff (${otGap >= 0 ? '+' : ''}${otGap.toFixed(1)} pp difference). ${leavers.length ? `Leavers average <strong>${wlbLeaver.toFixed(2)}/5</strong> on Work-Life Balance vs <strong>${wlbActive.toFixed(2)}/5</strong> for active peers (co-occurring pattern, not proof of causation).` : ''}`
+        : `All ${data.length} employees in this selection share the same overtime status (${rate.toFixed(1)}% attrition).`,
+      act: `Audit recurring overtime shifts in high-load teams, introduce rotation caps, and trigger early workload check-ins when Work-Life Balance scores fall at or below 2/5.`
+    },
+    {
+      title: '2. Departmental & Location Concentration',
+      ctx: `Filtered cohort attrition stands at <strong>${rate.toFixed(1)}%</strong> (${leavers.length}/${data.length} exits) compared with the overall dataset rate of <strong>${baseRate.toFixed(1)}%</strong>.`,
+      ins: `${topDept ? `<strong>${esc(topDept.name)}</strong> records the highest departmental attrition at <strong>${topDept.rate.toFixed(1)}%</strong> (${topDept.ex}/${topDept.total}). ` : ''}${topLoc ? `Across locations, <strong>${esc(topLoc.name)}</strong> shows <strong>${topLoc.rate.toFixed(1)}%</strong> (${topLoc.ex}/${topLoc.total}).` : ''}`,
+      act: `Prioritize quarterly stay interviews and onboarding/early-tenure check-ins in <strong>${esc(topDept ? topDept.name : 'priority teams')}</strong> and <strong>${esc(topLoc ? topLoc.name : 'high-exit sites')}</strong>.`
+    },
+    {
+      title: '3. Exit Drivers, Pay & Manager Ratings',
+      ctx: leavers.length
+        ? `${topReasons.length ? `Top recorded exit reasons: ${topReasons.map(([r, n]) => `<strong>${esc(r)}</strong> (${n}, ${pct(n, leavers.length).toFixed(1)}%)`).join(' and ')}.` : 'Exit reason profile across leavers.'}`
+        : `No exits recorded in the current selection (${active.length} active employees).`,
+      ins: leavers.length && active.length
+        ? `Leavers average <strong>${lvSat.toFixed(2)}/5</strong> Job Satisfaction (active: ${acSat.toFixed(2)}), <strong>${lvMgr.toFixed(2)}/5</strong> Manager Rating (active: ${acMgr.toFixed(2)}), and <strong>₹${lvCtc.toFixed(2)}L</strong> CTC (active: ₹${acCtc.toFixed(2)}L). These differences reflect observed associations rather than confirmed single causes.`
+        : `Maintain pulse tracking on satisfaction (${acSat.toFixed(2)}/5) and manager ratings (${acMgr.toFixed(2)}/5) to sustain retention.`,
+      act: `Pair targeted compensation benchmarking for under-median roles with structured 1:1 manager coaching where Manager Ratings drop below 3/5.`
+    }
+  ];
+
+  container.innerHTML = cards.map(c => `
+    <article class="story-card">
+      <h3>${c.title}</h3>
+      <div class="cia-row"><span class="cia-tag tag-ctx">Context</span>${c.ctx}</div>
+      <div class="cia-row"><span class="cia-tag tag-ins">Insight</span>${c.ins}</div>
+      <div class="cia-row"><span class="cia-tag tag-act">Action</span>${c.act}</div>
+    </article>`).join('');
+}
+
+function renderRecommendations(data, leavers, active, rate) {
+  const otYes = data.filter(r => r.Overtime === 'Yes');
+  const otRate = pct(otYes.filter(r => r.Attrition === 'Yes').length, otYes.length);
+  const lowMgrExits = leavers.filter(r => r.Manager_Rating <= 2).length;
+  const earlyExits = leavers.filter(r => r.Tenure_Years < 2).length;
+
+  const recs = [
+    {
+      num: 'Recommendation 01 · Workload & Overtime',
+      title: 'Cap Chronic Overtime & Rebalance Peak Shifts',
+      desc: `Overtime cohorts currently exhibit a ${otRate.toFixed(1)}% attrition rate. Implement automated overtime alerts at 10+ monthly hours, cross-train backup staff, and enforce compensatory time-off within 14 days.`,
+      kpi: `Success Indicator: Reduce overtime-cohort attrition from ${otRate.toFixed(1)}% by ≥ 4 percentage points within 2 quarters and raise avg Work-Life Balance scores ≥ 3.5/5.`
+    },
+    {
+      num: 'Recommendation 02 · Manager Capability',
+      title: 'Targeted Manager Coaching & Skip-Level Reviews',
+      desc: `${lowMgrExits} of ${leavers.length} exits in this view had Manager Ratings ≤ 2/5. Introduce upward manager feedback pulses, coaching playbooks for managers scoring ≤ 2, and structured career-path check-ins every 90 days.`,
+      kpi: `Success Indicator: Cut exits citing "Manager relationship" by ≥ 30% over 6 months and lift cohort Manager Rating average above 3.6/5.`
+    },
+    {
+      num: 'Recommendation 03 · Pay Parity & Early-Tenure Retention',
+      title: 'Pay Band Audits & 90/180-Day Milestone Reviews',
+      desc: `${earlyExits} exits occurred under 2 years of tenure. Conduct semi-annual CTC market benchmarking for L1–L2 roles, clarify promotion readiness criteria for employees > 2 years without promotion, and formalize early-tenure buddy programs.`,
+      kpi: `Success Indicator: Lower overall cohort attrition from ${rate.toFixed(1)}% by ≥ 2.5 pp YoY and increase average leaver tenure by +0.5 years.`
+    }
+  ];
+
+  document.getElementById('recContainer').innerHTML = recs.map(r => `
+    <div class="rec-card">
+      <div class="rec-num">${r.num}</div>
+      <h3>${r.title}</h3>
+      <p>${r.desc}</p>
+      <div class="kpi-target"><strong>${r.kpi.split(':')[0]}:</strong>${r.kpi.split(':').slice(1).join(':')}</div>
+    </div>`).join('');
+}
+
+// Robust CSV parser (handles BOM, CRLF/LF, quoted fields)
+function parseCSV(text) {
+  const clean = text.replace(/^\uFEFF/, '');
+  const rows = [];
+  let cur = [], val = '', inQ = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i], nx = clean[i + 1];
+    if (inQ) {
+      if (ch === '"' && nx === '"') { val += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else val += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { cur.push(val); val = ''; }
+      else if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && nx === '\n') i++;
+        cur.push(val);
+        if (cur.some(x => x.trim() !== '')) rows.push(cur);
+        cur = []; val = '';
+      } else val += ch;
+    }
+  }
+  cur.push(val);
+  if (cur.some(x => x.trim() !== '')) rows.push(cur);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.trim());
+  return rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = (r[idx] ?? '').trim(); });
+    return obj;
+  });
+}
+
+function normalizeRecords(rawRows) {
+  if (!rawRows.length) throw new Error('File contains no data rows.');
+  const required = ['Department', 'Job_Level', 'Location', 'Tenure_Years', 'Attrition'];
+  const keys = Object.keys(rawRows[0]).map(k => k.trim());
+  const missing = required.filter(req => !keys.includes(req));
+  if (missing.length) throw new Error('Missing required columns: ' + missing.join(', '));
+
+  const formatDate = v => {
+    if (v instanceof Date && !isNaN(v)) {
+      return v.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
+    }
+    return String(v ?? '').trim();
+  };
+
+  return rawRows.map((r, i) => ({
+    Employee_ID: String(r.Employee_ID || ('EMP' + String(i + 1).padStart(4, '0'))).trim(),
+    Department: String(r.Department || '').trim(),
+    Job_Level: String(r.Job_Level || '').trim(),
+    Location: String(r.Location || '').trim(),
+    Gender: String(r.Gender || '').trim(),
+    Age: Number(r.Age) || 0,
+    Tenure_Years: Number(r.Tenure_Years) || 0,
+    Annual_CTC_Lakh: Number(r.Annual_CTC_Lakh) || 0,
+    Work_Mode: String(r.Work_Mode || '').trim(),
+    Commute_Minutes: Number(r.Commute_Minutes) || 0,
+    Overtime: String(r.Overtime || 'No').trim(),
+    Job_Satisfaction: Number(r.Job_Satisfaction) || 0,
+    Work_Life_Balance: Number(r.Work_Life_Balance) || 0,
+    Manager_Rating: Number(r.Manager_Rating) || 0,
+    Performance_Rating: Number(r.Performance_Rating) || 0,
+    Years_Since_Promotion: Number(r.Years_Since_Promotion) || 0,
+    Training_Hours: Number(r.Training_Hours) || 0,
+    Attrition: String(r.Attrition || 'No').trim(),
+    Exit_Date: formatDate(r.Exit_Date),
+    Exit_Type: String(r.Exit_Type || '').trim(),
+    Exit_Reason: String(r.Exit_Reason || '').trim()
+  }));
+}
+
+// Event listeners
+[els.fDept, els.fLevel, els.fLoc].forEach(sel => sel.addEventListener('change', applyFilters));
+
+document.getElementById('btnClearFilters').addEventListener('click', () => {
+  els.fDept.value = 'ALL';
+  els.fLevel.value = 'ALL';
+  els.fLoc.value = 'ALL';
+  applyFilters();
+});
+
+document.getElementById('btnUpload').addEventListener('click', () => els.fileInput.click());
+
+els.fileInput.addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    let rawRows = [];
+    if (file.name.toLowerCase().endsWith('.csv')) {
+      const text = await file.text();
+      rawRows = parseCSV(text);
+    } else {
+      if (typeof XLSX === 'undefined') throw new Error('Excel parser library failed to load. Please upload a .csv file or check internet connectivity.');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    }
+    allData = normalizeRecords(rawRows);
+    populateFilters();
+    els.datasetLabel.textContent = `Loaded: ${file.name} (${allData.length.toLocaleString()} employees)`;
+    els.btnResetData.style.display = 'inline-flex';
+    applyFilters();
+    showStatus(`Successfully loaded ${allData.length.toLocaleString()} records from "${file.name}".`, 'ok');
+  } catch (err) {
+    showStatus('Upload failed: ' + err.message, 'err');
+  } finally {
+    els.fileInput.value = '';
+  }
+});
+
+els.btnResetData.addEventListener('click', () => {
+  allData = decodeDefaultData();
+  populateFilters();
+  els.datasetLabel.textContent = `Loaded: Corporate HR Dataset (${allData.length.toLocaleString()} employees)`;
+  els.btnResetData.style.display = 'none';
+  applyFilters();
+  showStatus('Restored default 1,200-employee HR dataset.', 'ok');
+});
+
+document.getElementById('btnDownload').addEventListener('click', () => {
+  const cols = ['Employee_ID','Department','Job_Level','Location','Gender','Age','Tenure_Years','Annual_CTC_Lakh','Work_Mode','Commute_Minutes','Overtime','Job_Satisfaction','Work_Life_Balance','Manager_Rating','Performance_Rating','Years_Since_Promotion','Training_Hours','Attrition','Exit_Date','Exit_Type','Exit_Reason'];
+  const csvEsc = v => {
+    const s = String(v ?? '');
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [cols.join(',')].concat(filteredData.map(r => cols.map(c => csvEsc(r[c])).join(',')));
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AttritionLens_Filtered_${filteredData.length}_rows.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showStatus(`Downloaded ${filteredData.length.toLocaleString()} filtered rows as CSV.`, 'ok');
+});
+
+// Initialize
+populateFilters();
+applyFilters();
+</script>
+</body>
+</html>
